@@ -240,6 +240,17 @@ sub testPreviews(scene as object, tasks as object)
     check("after watching, the video loads at once", video.control, "prebuffer")
     scene.callFunc("onRest")
     check("no preview over the details", preview.visible, false)
+
+    ' A started title skips the clip
+    state = scene.findNode("stateTask")
+    state.entries = { recent1: { position: 600, duration: 1200, time: 5 } }
+    press("back")
+    expectPress("OK", "button Resume")
+    scene.callFunc("prepareVideo")
+    check("no clip before Resume", behind.control, "stop")
+    check("Resume loads straight away", video.control, "prebuffer")
+    check("at the right place", video.content.playStart, 595)
+    state.entries = {}
     press("back")
     expectPress("back", "button Play")
 end sub

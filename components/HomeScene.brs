@@ -204,7 +204,9 @@ sub onAction(event as object)
     else if action.name = "details"
         m.detailsItem = libraryItem(action.item)
         m.isDetailsOpen = true
+        ' A title you already started skips the clip, so Resume is ready sooner.
         m.clipStage = "due"
+        if entryFor(m.detailsItem) <> invalid then m.clipStage = "done"
         m.detailsView.callFunc("openItem", m.detailsItem, entryFor(m.detailsItem))
         showScreen()
         m.loadAheadTimer.control = "start"

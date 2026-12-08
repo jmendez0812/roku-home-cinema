@@ -66,7 +66,7 @@ function scanAll(fs as object, roots as object) as boolean
         sink = {
             fs: fs, top: m.top, port: m.port, roots: roots, testRoot: testRoot
             timer: timer, lastReport: 0, base: sum
-            root: root, pictures: madePictures(fs, root), videos: videos, albums: albums, maxYear: maxYear
+            root: root, pictures: madePictures(fs, root), edits: pcEdits(fs, root), videos: videos, albums: albums, maxYear: maxYear
             OnFolder: sinkOnFolder, OnProgress: sinkOnProgress, ShouldStop: sinkShouldStop
         }
         totals = ScanDrive(fs, root, sink)
@@ -77,6 +77,8 @@ function scanAll(fs as object, roots as object) as boolean
         sum = addTotals(sum, totals)
     end for
 
+    print "[HomeCinema] Hidden on the PC: "; sum.videos - videos.Count()
+    sum.videos = videos.Count()
     m.videos = videos
     built = BuildRows(videos, albums)
     rows = built.rows
@@ -90,6 +92,22 @@ function scanAll(fs as object, roots as object) as boolean
     m.top.library = libraryNode(rows)
     m.top.status = { state: "done", volumes: roots, testRoot: testRoot, totals: sum, seconds: seconds }
     return true
+end function
+
+' Changes made on the admin page. If the file is damaged, the copy from the save before is used.
+function pcEdits(fs as object, root as string) as object
+    if not fs.Exists(root + "_TVApp/library.json") then return {}
+    for each name in ["library.json", "library.backup.json"]
+        if fs.Exists(root + "_TVApp/" + name)
+            edits = EditsFrom(ReadAsciiFile(root + "_TVApp/" + name))
+            if edits <> invalid
+                print "[HomeCinema] Videos changed on the PC: "; edits.Count()
+                return edits
+            end if
+            print "[HomeCinema] Damaged file: "; name
+        end if
+    end for
+    return {}
 end function
 
 ' Files made on the PC, in _TVApp/pictures. Returns { key: path } with these keys:
@@ -263,9 +281,11 @@ sub sinkOnFolder(folder as object)
         text = ReadAsciiFile(folder.path + "info.json")
         if text <> "" then info = ParseJson(text)
     end if
-    built = BuildFolder(folder, m.root, info, m.maxYear)
+    for each file in folder.videos
+        file.id = videoIdFor(Mid(folder.path + file.name, Len(m.root) + 1), file.size)
+    end for
+    built = BuildFolder(folder, m.root, info, m.maxYear, m.edits)
     for each item in built.videos
-        item.id = videoIdFor(Mid(item.path, Len(m.root) + 1), item.size)
         AddPictures(item, m.pictures)
     end for
     m.videos.Append(built.videos)

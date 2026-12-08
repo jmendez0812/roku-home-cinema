@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MENDEZ pictures</title>
+<title>MENDEZ admin</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #050608; color: #fff; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
   header { position: sticky; top: 0; z-index: 1; background: #080b10; border-bottom: 1px solid #ffffff14; padding: 18px 32px; display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
   h1 { font-size: 20px; letter-spacing: .22em; margin: 0; }
   header p { margin: 0; color: #9ca3af; flex: 1 1 340px; }
-  input[type=search] { background: #111722; color: #fff; border: 1px solid #ffffff24; border-radius: 22px; padding: 10px 18px; font: inherit; width: 260px; }
+  header input, header select { background: #111722; color: #fff; border: 1px solid #ffffff24; border-radius: 22px; padding: 10px 18px; font: inherit; }
+  header input { width: 240px; }
+  .warning { flex-basis: 100%; color: #ffd27a; }
   main { padding: 28px 32px 90px; display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); }
   article { background: #111722; border: 1px solid #ffffff14; border-radius: 16px; padding: 18px; min-width: 0; }
   article[hidden] { display: none; }
@@ -29,6 +31,19 @@
   .drop:hover, .drop:focus-visible, .drop.over { outline: 2px solid #00a8ff; }
   .under { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; color: #9ca3af; min-height: 22px; }
   .remove { background: none; border: 0; padding: 0; color: #5cc8ff; font: inherit; cursor: pointer; }
+  .fields { display: grid; grid-template-columns: 1fr 96px; gap: 10px 14px; margin-top: 12px; }
+  .field { min-width: 0; }
+  .field.description { grid-column: 1 / -1; }
+  .label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #9ca3af; min-height: 22px; }
+  .field input, .field textarea, .field select { display: block; width: 100%; background: #0a0d12; color: #fff; border: 1px solid #ffffff24; border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 15px; }
+  .field textarea { resize: vertical; min-height: 62px; }
+  .bottom { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+  .bottom .field { flex: 0 1 230px; }
+  .hide { display: flex; align-items: center; gap: 8px; padding: 8px 0; cursor: pointer; }
+  .hide input { width: 18px; height: 18px; accent-color: #00a8ff; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid #00a8ff; }
+  .field [aria-invalid=true] { border-color: #ff6b6b; }
+  .isHidden .slots, .isHidden h2 { opacity: .4; }
   #message { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #1a2231; border: 1px solid #ffffff24; border-radius: 24px; padding: 10px 22px; }
   #message:empty { display: none; }
   @media (max-width: 520px) { main { grid-template-columns: 1fr; padding: 20px 14px 90px; } header { padding: 16px 14px; } }
@@ -37,8 +52,17 @@
 <body>
 <header>
   <h1>MENDEZ</h1>
-  <p>Click a box to choose a picture, or drop one on it. You can also copy a picture, point at a box and press Ctrl+V.</p>
+  <p>Changes to text save when you click elsewhere. For pictures, click a picture box, drop one on it, or point at it and press Ctrl+V. Your video files are never renamed or moved.</p>
+  <select id="filter" aria-label="Show">
+    <option value="">All videos</option>
+    <option value="movies">Movies</option>
+    <option value="tv">TV Shows</option>
+    <option value="family">Family</option>
+    <option value="other">Other</option>
+    <option value="hidden">Hidden</option>
+  </select>
   <input type="search" id="search" placeholder="Find a title" aria-label="Find a title">
+  <p class="warning" id="warning" hidden>The file with your changes was damaged, so the copy from the save before it is used. Check your latest changes. The damaged file will be kept beside the new one.</p>
 </header>
 <main id="titles"></main>
 <div id="message" role="status"></div>
@@ -50,6 +74,7 @@ const kinds = {
   poster: { label: 'Poster', width: 600, height: 900 },
   wide: { label: 'Background', width: 1280, height: 720 },
 };
+const sections = { movies: 'Movies', tv: 'TV Shows', family: 'Family', other: 'Other' };
 const titles = document.getElementById('titles');
 const chooser = document.getElementById('file');
 let chosen = null;
@@ -116,13 +141,109 @@ async function setPicture(slot, file) {
   }
 }
 
+// The boxes for title, year, description, section and hiding. Returns { node, show(video) }.
+function makeFields(id, onSaved) {
+  let video;
+  const node = make('div', 'fields');
+  const boxes = {};
+
+  async function save(key, value) {
+    try {
+      onSaved(await call('PATCH', `/videos/${id}/details`, JSON.stringify({ [key]: value })), key);
+      say('Saved on the SSD');
+    } catch (error) {
+      say(error.message);
+      // What you typed stays, so it can be corrected. The others go back to what is saved.
+      if (key === 'section' || key === 'hidden') show(video, key);
+      else boxes[key].box.setAttribute('aria-invalid', 'true');
+    }
+  }
+
+  function addField(key, label, box, parent = node) {
+    const field = make('div', `field ${key}`);
+    const top = make('div', 'label');
+    const name = make('label', '', label);
+    box.id = `${key}-${id}`;
+    name.htmlFor = box.id;
+    const reset = make('button', 'remove', 'Undo');
+    reset.type = 'button';
+    reset.title = 'Go back to the original';
+    reset.setAttribute('aria-label', `Go back to the original ${label.toLowerCase()}`);
+    reset.onclick = () => save(key, null);
+    top.append(name, reset);
+    field.append(top, box);
+    parent.append(field);
+    boxes[key] = { box, reset };
+  }
+
+  const shown = (key) => String((video.edit[key] ?? video.automatic[key]) || '');
+  for (const [key, label, tag] of [['title', 'Title', 'input'], ['year', 'Year', 'input'], ['description', 'Description', 'textarea']]) {
+    const box = make(tag);
+    if (key === 'year') box.inputMode = 'numeric';
+    else box.maxLength = key === 'title' ? 150 : 1000;
+    box.isUnsaved = () => box.value.trim() !== shown(key);
+    box.onchange = () => {
+      const text = box.value.trim();
+      box.removeAttribute('aria-invalid');
+      if (!box.isUnsaved()) return;
+      if (text === '' || text === String(video.automatic[key] || '')) save(key, null);
+      else if (key !== 'year') save(key, text);
+      else if (/^\d{4}$/.test(text)) save(key, Number(text));
+      else {
+        box.setAttribute('aria-invalid', 'true');
+        say('Not saved. The year should be a number such as 2020.');
+      }
+    };
+    if (tag === 'input') box.onkeydown = (event) => { if (event.key === 'Enter') box.blur(); };
+    addField(key, label, box);
+  }
+
+  const bottom = make('div', 'bottom');
+  const section = make('select');
+  for (const [value, label] of Object.entries(sections)) section.append(new Option(label, value));
+  section.onchange = () => save('section', section.value === video.automatic.section ? null : section.value);
+  addField('section', 'Section on the TV', section, bottom);
+  const hide = make('label', 'hide');
+  const tick = make('input');
+  tick.type = 'checkbox';
+  tick.onchange = () => save('hidden', tick.checked);
+  hide.append(tick, 'Hide on the TV');
+  bottom.append(hide);
+  node.append(bottom);
+
+  // saved: the only box to overwrite even if you are typing in another one
+  function show(latest, saved) {
+    const unsaved = video ? Object.keys(boxes).filter((key) => key !== saved && boxes[key].box.isUnsaved?.()) : [];
+    video = latest;
+    for (const [key, { box, reset }] of Object.entries(boxes)) {
+      if (!unsaved.includes(key)) {
+        box.value = shown(key);
+        box.removeAttribute('aria-invalid');
+      }
+      reset.hidden = video.edit[key] === null;
+    }
+    tick.checked = video.edit.hidden;
+  }
+  return { node, show };
+}
+
 function addTitle(video) {
   const card = make('article');
-  card.dataset.text = `${video.title} ${video.path}`.toLowerCase();
+  const heading = make('h2');
   const path = make('p', 'path', video.path);
   path.title = video.path;
   const slots = make('div', 'slots');
-  card.append(make('h2', '', video.title), path, slots);
+  const showDetails = (latest, key) => {
+    const title = latest.edit.title ?? latest.automatic.title;
+    const year = latest.edit.year ?? latest.automatic.year;
+    heading.textContent = year ? `${title} (${year})` : title;
+    card.dataset.text = `${heading.textContent} ${video.path}`.toLowerCase();
+    card.dataset.section = latest.edit.section ?? latest.automatic.section;
+    card.classList.toggle('isHidden', latest.edit.hidden);
+    fields.show(latest, key);
+  };
+  const fields = makeFields(video.id, showDetails);
+  card.append(heading, path, slots, fields.node);
 
   const show = (latest) => {
     slots.replaceChildren(...Object.keys(kinds).map((kind) => {
@@ -131,7 +252,7 @@ function addTitle(video) {
       const slot = make('div', `slot ${kind}`);
       const drop = make('button', `drop${own ? '' : ' auto'}`);
       drop.type = 'button';
-      drop.setAttribute('aria-label', `${kinds[kind].label} for ${video.title}`);
+      drop.setAttribute('aria-label', `${kinds[kind].label} for ${heading.textContent}`);
       drop.target = { id: video.id, kind, show };
       if (name) {
         const picture = make('img');
@@ -159,6 +280,7 @@ function addTitle(video) {
       return slot;
     }));
   };
+  showDetails(video);
   show(video);
   titles.append(card);
 }
@@ -194,12 +316,26 @@ addEventListener('paste', (event) => {
   event.preventDefault();
   setPicture(drop.target, [...event.clipboardData.files].find((file) => file.type.startsWith('image/')));
 });
-document.getElementById('search').addEventListener('input', (event) => {
-  const words = event.target.value.toLowerCase().split(/\s+/);
-  for (const card of titles.children) card.hidden = !words.every((word) => card.dataset.text.includes(word));
+const search = document.getElementById('search');
+const filter = document.getElementById('filter');
+// Runs only when you search or choose, so a card you are editing never disappears.
+function showMatches() {
+  const words = search.value.toLowerCase().split(/\s+/);
+  for (const card of titles.children) {
+    const isHidden = card.classList.contains('isHidden');
+    const fits = filter.value === '' || (filter.value === 'hidden' ? isHidden : card.dataset.section === filter.value);
+    card.hidden = !fits || !words.every((word) => card.dataset.text.includes(word));
+  }
+}
+search.addEventListener('input', showMatches);
+filter.addEventListener('change', showMatches);
+// Asks before closing the page with something typed but not saved.
+addEventListener('beforeunload', (event) => {
+  if ([...titles.querySelectorAll('input, textarea')].some((box) => box.isUnsaved?.())) event.preventDefault();
 });
 
-call('GET', '/videos').then((videos) => {
+call('GET', '/videos').then(({ videos, isDamaged }) => {
+  document.getElementById('warning').hidden = !isDamaged;
   videos.forEach(addTitle);
   if (videos.length === 0) say('No videos found on this drive.');
 }, (error) => say(error.message));

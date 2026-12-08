@@ -74,10 +74,12 @@ function CategoryFor(topFolder as string) as string
     return "other"
 end function
 
-' folder: { path, videos: [{ name, size, added }], images: [name], subtitles: [name] }
+' folder: { path, videos: [{ id, name, size, added }], images: [name], subtitles: [name] }
 ' info:   contents of info.json, or invalid
-' Returns { videos: [item], album: item or invalid }.
-function BuildFolder(folder as object, root as string, info as object, maxYear as integer) as object
+' edits:  changes made on the PC, by video ID
+' Returns { videos: [item], album: item or invalid }. Hidden videos are left out.
+' The admin page shows the same titles and sections, so keep scripts/names.mjs in step.
+function BuildFolder(folder as object, root as string, info as object, maxYear as integer, edits = {} as object) as object
     parts = Mid(folder.path, Len(root) + 1).Tokenize("/")
     top = ""
     folderName = ""
@@ -100,8 +102,11 @@ function BuildFolder(folder as object, root as string, info as object, maxYear a
         base = BaseName(file.name)
         parsed = ParseMovieName(base, maxYear)
         episode = ParseEpisode(base)
+        edit = EditFor(edits, file.id)
         videoCategory = category
-        if category = "other"
+        if edit.section <> ""
+            videoCategory = edit.section
+        else if category = "other"
             if episode <> invalid
                 videoCategory = "tv"
             else if LooksLikeMovie(file.name, parsed)
@@ -139,7 +144,7 @@ function BuildFolder(folder as object, root as string, info as object, maxYear a
         end if
 
         item = {
-            kind: "video", category: videoCategory, order: order, folder: folder.path
+            id: file.id, kind: "video", category: videoCategory, order: order, folder: folder.path
             title: parsed.title, year: parsed.year, quality: parsed.quality
             caption: caption, description: "", genres: []
             path: folder.path + file.name, size: file.size, added: file.added
@@ -148,7 +153,8 @@ function BuildFolder(folder as object, root as string, info as object, maxYear a
             subtitles: SubtitlesFor(base, folder.subtitles, folder.path, onlyVideo)
         }
         if onlyVideo then ApplyInfo(item, info)
-        videos.Push(item)
+        ApplyInfo(item, edit.values)
+        if not edit.hidden then videos.Push(item)
     end for
 
     album = invalid
@@ -198,6 +204,31 @@ sub AddPictures(item as object, pictures as object)
         if pictures.DoesExist(item.id + ending) then item.clip = pictures[item.id + ending]
     end for
 end sub
+
+' The admin page's changes, from the text of library.json: { videoId: { title, year, description, section, hidden } }
+' Returns invalid if the file is damaged.
+function EditsFrom(text as string) as object
+    data = ParseJson(text)
+    if data = invalid or GetInterface(data, "ifAssociativeArray") = invalid then return invalid
+    if data.videos = invalid or GetInterface(data.videos, "ifAssociativeArray") = invalid then return invalid
+    return data.videos
+end function
+
+' Returns { section: "" if unchanged, hidden, values: for ApplyInfo }. Anything of the wrong type is ignored.
+function EditFor(edits as object, id as dynamic) as object
+    result = { section: "", hidden: false, values: invalid }
+    if id = invalid then return result
+    edit = edits[id]
+    if edit = invalid or GetInterface(edit, "ifAssociativeArray") = invalid then return result
+    result.values = edit
+    if edit.section <> invalid and GetInterface(edit.section, "ifString") <> invalid
+        for each name in ["movies", "tv", "family", "other"]
+            if edit.section = name then result.section = name
+        end for
+    end if
+    if edit.hidden <> invalid and GetInterface(edit.hidden, "ifBoolean") <> invalid then result.hidden = edit.hidden
+    return result
+end function
 
 ' info.json is written by hand, so anything of the wrong type is ignored.
 sub ApplyInfo(item as object, info as object)

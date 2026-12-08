@@ -74,6 +74,27 @@ sub Main()
     check("episodes in order", shows.items[0].caption, "Season 1, Episode 2")
     check("family clip keeps its name", trip.videos[0].title, "clip1")
 
+    ' Changes made on the PC
+    edits = EditsFrom("{""videos"":{""a"":{""title"":""New Name"",""year"":1999,""description"":""About it"",""section"":""movies""},""b"":{""hidden"":true},""c"":{""title"":5,""year"":""x"",""section"":""nowhere"",""hidden"":""yes""},""d"":7}}")
+    changed = BuildFolder({
+        path: "ext1:/Files/Stuff/", images: ["two.jpg"], subtitles: []
+        videos: [{ id: "a", name: "one.mp4", size: 1, added: 0 }, { id: "b", name: "two.mp4", size: 1, added: 0 }, { id: "c", name: "three.mp4", size: 1, added: 0 }, { id: "d", name: "four.mp4", size: 1, added: 0 }]
+    }, "ext1:/", invalid, 2027, edits)
+    check("hidden video left out", changed.videos.Count(), 3)
+    check("its poster is not a photo", changed.album = invalid, true)
+    check("edited title", changed.videos[0].title, "New Name")
+    check("edited year", changed.videos[0].year, 1999)
+    check("edited description", changed.videos[0].description, "About it")
+    check("moved to Movies", changed.videos[0].category, "movies")
+    check("wrong types ignored", changed.videos[1].title + changed.videos[1].category, "threeother")
+    moved = BuildFolder({
+        path: "ext1:/Files/", images: [], subtitles: [], videos: [{ id: "e", name: "Christmas Film 2019.mp4", size: 1, added: 0 }]
+    }, "ext1:/", { title: "From info" }, 2027, { e: { section: "movies", title: "From PC" } })
+    check("the PC beats info.json", moved.videos[0].title, "From PC")
+    check("read as a movie once moved", moved.videos[0].year, 2019)
+    check("damaged file", EditsFrom("{""videos"":{") = invalid, true)
+    check("wrong file", EditsFrom("[1]") = invalid, true)
+
     result = BuildRows(videos, [trip.album])
     rows = result.rows
     titles = []

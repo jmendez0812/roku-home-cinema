@@ -1,45 +1,57 @@
-// The admin page on this PC: add your own pictures to the videos on the SSD.
-// Only this PC can open it. Videos are never changed. The one folder written to is _TVApp\pictures.
+// The admin page on this PC: your own pictures, titles and sections for the videos on the SSD.
+// Only this PC can open it. Videos are never changed, moved or renamed. It writes only to _TVApp on the SSD.
 // Usage: .\admin E     (the SSD's letter)
 import { execFile } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { driveFrom } from './drive.mjs';
+import { checkChange, openEdits, usableEdit } from './edits.mjs';
 import { findVideos } from './make-pictures.mjs';
+import { automaticDetails } from './names.mjs';
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
-// "The.Example.2020.2160p.BluRay.mkv" becomes "The Example (2020)". Only for this page: the TV has its own rules.
-export function displayTitle(fileName) {
-  let text = fileName.replace(/\.[^.]+$/, '').replaceAll('_', ' ');
-  if (!text.includes(' ')) text = text.replaceAll('.', ' ');
-  text = text.replace(/^(.+?)[ ([-]+(?:2160p|1080[pi]|720p|480p|4k|uhd|blu-?ray|b[dr]rip|web-?rip|web-dl|hdtv|remux|[xh][ .]?26[45]|hevc|hdr10|hdr)(?![a-z0-9]).*$/i, '$1');
-  const year = /^(.*[^ ([]) *[ ([]((?:19|20)\d\d)(?:[)\] ].*)?$/.exec(text);
-  return (year ? `${year[1]} (${year[2]})` : text).trim();
+function readInfo(folder) {
+  try {
+    return JSON.parse(readFileSync(join(folder, 'info.json'), 'utf8').replace(/^\uFEFF/, ''));
+  } catch {
+    return null;
+  }
 }
 
 export function createAdmin(root) {
   const folder = join(root, '_TVApp', 'pictures');
   const token = randomBytes(16).toString('hex');
-  const videos = findVideos(root).map(({ file, id }) => {
-    const path = relative(root, file).replaceAll('\\', '/');
-    return { id, title: displayTitle(path.split('/').pop()), path };
-  }).sort((a, b) => a.title.localeCompare(b.title));
-  const ids = new Set(videos.map((v) => v.id));
+  const edits = openEdits(root);
+  const found = findVideos(root);
+  const inFolder = Map.groupBy(found, ({ file }) => dirname(file));
+  const videos = new Map(found.map(({ file, id }) => {
+    const onlyVideo = inFolder.get(dirname(file)).length === 1;
+    return [id, { path: relative(root, file).replaceAll('\\', '/'), onlyVideo, info: onlyVideo ? readInfo(dirname(file)) : null }];
+  }));
   const names = () => (existsSync(folder) ? readdirSync(folder) : []);
   const custom = (list, id, kind) => list.filter((n) => n.startsWith(`${id}_${kind}_`) && n.endsWith('.jpg'));
 
   function list() {
     const files = names();
-    return videos.map((v) => ({
-      ...v,
-      still: files.includes(`${v.id}.jpg`) ? `${v.id}.jpg` : null,
-      poster: custom(files, v.id, 'poster').at(-1) ?? null,
-      wide: custom(files, v.id, 'wide').at(-1) ?? null,
-    }));
+    const { data, isDamaged } = edits.read();
+    const all = [...videos].map(([id, { path, onlyVideo, info }]) => {
+      const edit = usableEdit(data.videos[id]);
+      return {
+        id,
+        path,
+        edit,
+        automatic: automaticDetails(path, { onlyVideo, info, chosen: edit.section }),
+        still: files.includes(`${id}.jpg`) ? `${id}.jpg` : null,
+        poster: custom(files, id, 'poster').at(-1) ?? null,
+        wide: custom(files, id, 'wide').at(-1) ?? null,
+      };
+    });
+    const title = (v) => v.edit.title ?? v.automatic.title;
+    return { isDamaged, videos: all.sort((a, b) => title(a).localeCompare(title(b)) || a.path.localeCompare(b.path, undefined, { numeric: true })) };
   }
 
   function save(id, kind, bytes) {
@@ -90,11 +102,18 @@ export function createAdmin(root) {
       if (given.length !== token.length || !timingSafeEqual(given, Buffer.from(token))) return fail(403, 'Not allowed. Reload the page.');
       if (request.method === 'GET' && pathname === '/videos') return send(200, 'application/json', JSON.stringify(list()));
 
-      const target = /^\/videos\/([0-9a-f]{12})\/(poster|wide)$/.exec(pathname);
-      if (!target || !ids.has(target[1])) return fail(404, 'Not found');
+      const target = /^\/videos\/([0-9a-f]{12})\/(poster|wide|details)$/.exec(pathname);
+      if (!target || !videos.has(target[1])) return fail(404, 'Not found');
       const [, id, kind] = target;
       if (!existsSync(root)) return fail(503, 'The SSD is no longer connected.');
-      if (request.method === 'PUT') {
+      if (kind === 'details') {
+        if (request.method !== 'PATCH') return fail(405, 'Not allowed');
+        const bytes = await readBody(request);
+        if (!bytes) return fail(413, 'That text is too long.');
+        const { change, problem } = checkChange(bytes.toString('utf8'));
+        if (problem) return fail(400, problem);
+        edits.save(id, videos.get(id).path, change);
+      } else if (request.method === 'PUT') {
         const bytes = await readBody(request);
         if (!bytes) return fail(413, 'That picture is too large.');
         if (bytes.length < 100 || bytes.readUIntBE(0, 3) !== 0xffd8ff) return fail(400, 'That is not a picture.');
@@ -104,7 +123,7 @@ export function createAdmin(root) {
       } else {
         return fail(405, 'Not allowed');
       }
-      return send(200, 'application/json', JSON.stringify(list().find((v) => v.id === id)));
+      return send(200, 'application/json', JSON.stringify(list().videos.find((v) => v.id === id)));
     } catch {
       return fail(500, "Couldn't save. Check that the SSD is connected and not full.");
     }

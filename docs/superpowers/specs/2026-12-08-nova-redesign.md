@@ -69,8 +69,9 @@ one jump, because each jump makes the TV load again.
 - The TV loads one video at a time. A preview stops before anything else loads, and Continue Watching loads the real
   video instead of a preview.
 - The details screen plays the clip first and loads the movie ahead when the clip ends. Pressing Play during the clip
-  works, but starts without that head start. Titles without a clip load ahead at once.
-- The owner's own posters and backgrounds are added on the PC with the `admin` command, the first part of milestone 5.
+  works, but starts without that head start. Titles without a clip, and titles already started, load ahead at once.
+- The owner's own posters, backgrounds, titles, years, descriptions and sections are added on the PC with the `admin`
+  command. It can also hide videos.
 - The TV can only jump within the first 2 GB of a file, which is enough for the details at the start of an MKV.
 
 - Rows, highlights and screens change at once, without sliding or fading: the owner tested shorter and shorter

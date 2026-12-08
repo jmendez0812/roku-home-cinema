@@ -123,6 +123,8 @@ One command opens a local page. Choose the SSD, then:
 It uses Node and the installed ffmpeg. The server listens on `127.0.0.1` and rejects requests from other
 sites. `library.json` is replaced safely, keeping one backup, so an interrupted save can't destroy it.
 
+Built so far: pictures, title, year, description, section and hiding. Relinking after a move and playback warnings are not.
+
 ### Admin on the TV
 
 Rename, hide or unhide, change category, choose an image already on the SSD, rescan, clear progress,
@@ -134,7 +136,7 @@ reset TV edits, and show registry space used. There is no PIN in this version.
 |---|---|
 | No SSD | "Connect your drive" screen that continues when a drive appears |
 | SSD removed during playback | Playback stops, the last saved position is kept, and the connect screen appears |
-| Damaged `library.json` | The app uses file names and shows a notice in Admin |
+| Damaged `library.json` | The app and the PC page use the copy from the save before, or file names without one. The PC page says so and keeps the damaged file |
 | Unsupported video or audio | Clear message naming the likely cause, then back to Details |
 | Missing image | Plain tile with the title |
 

@@ -4,7 +4,7 @@ A private Roku app that plays movies, family videos and photos from an SSD plugg
 It is sideloaded for one family and makes no network calls.
 
 Status: milestones 1 to 4 of 9 are done, and the [redesign](docs/superpowers/specs/2026-12-08-nova-redesign.md) is
-complete. Milestone 5 is partly done, and milestone 7 (photos) is done. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
+complete. Milestone 5 (PC admin page) is mostly done, and milestone 7 (photos) is done. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
 
 ## First-time setup
 
@@ -76,22 +76,32 @@ still and a 20-second silent clip in `_TVApp\pictures` on the SSD. It needs ffmp
 read, never changed. You can stop it and run it again: finished videos are skipped. Run it again after adding,
 moving or renaming videos or photos.
 
-It also makes two copies of each photo in `_TVAppphotos`: a small one for the grid and one the size of the screen. They
+It also makes two copies of each photo in `_TVApp\photos`: a small one for the grid and one the size of the screen. They
 load faster than the originals, and sideways phone photos are turned upright. Copies of photos you deleted are removed.
 Your own photos are never changed. Photos without copies still open, but more slowly and perhaps on their side.
 
-Rest on a title for a moment to see its preview. Its details screen plays the clip too. Without a clip, the TV plays part of an MKV itself, which starts more
+Rest on a title for a moment to see its preview. Its details screen plays the clip too, unless you already
+started the video: then it gets Resume ready instead. Without a clip, the TV plays part of an MKV itself, which starts more
 slowly. It doesn't do that for HDR movies, because the whole TV could change its picture mode. Those need the clip.
 
-## Your own pictures
+## Admin page: pictures, titles and sections
 
-With the SSD plugged into this PC, run `.dmin E`. A page opens in your browser with every video on the SSD. Each has a
-Poster (tall, for the cards) and a Background (wide, for the large picture). Click a box to choose a picture, drop one on
-it, or copy a picture, point at the box and press Ctrl+V. It is cropped to fit and saved in `_TVApp\pictures` on the SSD.
+With the SSD plugged into this PC, run `.\admin E`. A page opens in your browser with every video on the SSD.
+
+- **Pictures:** each video has a Poster (tall, for the cards) and a Background (wide, for the large picture). Click a box to
+  choose a picture, drop one on it, or copy a picture, point at the box and press Ctrl+V. It is cropped to fit.
+- **Title, year and description:** type, then click elsewhere to save. A red box wasn't saved.
+- **Section on the TV:** puts the video in Movies, TV Shows, Family or Other.
+- **Hide on the TV:** leaves the video out everywhere in the app. Choose Hidden at the top of the page to find it again.
+  Other apps on the TV can still see the file.
+- **Undo** goes back to what the app works out by itself.
+
 Press Ctrl+C in PowerShell when you're done, then eject the SSD.
 
-The page only works on this PC and never goes online. Your pictures replace the ones made by `.\pictures` and any beside
-the video. They belong to a video's place and name, so moving, renaming or replacing the video means adding them again.
+The page only works on this PC and never goes online. Your video files are never changed, renamed or moved. Pictures are
+saved in `_TVApp\pictures` and the rest in `_TVApp\library.json`, with the save before it in `library.backup.json`. If the
+file is ever damaged, that copy is used. Your changes come before `info.json` and the file name. They belong to a video's
+place, name and size, so moving, renaming or replacing the video means making them again.
 
 ## Remote control
 
@@ -144,7 +154,7 @@ source/        start-up code
 components/    screens
 images/        icons and splash screens
 scripts/       deploy.ps1, make-images.ps1 (artwork), make-pictures.mjs (stills and clips), make-photos.mjs (photo copies),
-               admin.mjs (your own pictures),
+               admin.mjs (admin page), edits.mjs (its changes), names.mjs (automatic titles),
                make-test-media.mjs (test clips)
 tests/         checks that run on the PC
 docs/          design and milestones
