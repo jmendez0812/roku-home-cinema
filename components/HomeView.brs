@@ -100,7 +100,8 @@ function startedItem(item as object, entry as object) as object
         releaseYear: item.releaseYear, qualityText: item.qualityText
         posterPath: item.posterPath, backdropPath: item.backdropPath
         artNumber: item.artNumber, videoId: item.videoId, subtitleFiles: item.subtitleFiles
-        progressPercent: percent
+        progressPercent: percent, lengthSeconds: item.lengthSeconds
+        formatText: item.formatText, pictureNote: item.pictureNote
     })
     return copy
 end function

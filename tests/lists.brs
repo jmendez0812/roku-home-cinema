@@ -29,6 +29,23 @@ sub Main()
     check("wide movie is 4K", QualityFor(3840, 1600), "4K")
     check("wide movie is 1080p", QualityFor(1920, 800), "1080p")
     check("upright phone video", QualityFor(1080, 1920), "1080p")
+    noHdr = {}
+    tv = { "HDR10": true, "HLG": true, "HDR10+": false, "Dolby Vision": false }
+    for each one in [[5, 0, 16, "none"], [8, 1, 16, "HDR10"], [7, 6, 16, "HDR10"], [8, 4, 18, "HLG"], [9, 2, 1, "SDR"], [8, 0, 16, "HDR10"], [10, 0, 2, "none"]]
+        picture = HdrFor({ dolby: { profile: one[0], match: one[1] }, curve: one[2], codec: "HEVC" }, "a.mkv")
+        check("Dolby Vision " + one[0].ToStr() + "." + one[1].ToStr(), picture.base, one[3])
+    end for
+    check("Dolby Vision on this TV", PictureNote({ hdr: "Dolby Vision", base: "HDR10" }, tv), "This TV doesn't support Dolby Vision, so it should play in HDR10.")
+    check("only Dolby Vision", Instr(1, PictureNote({ hdr: "Dolby Vision", base: "none" }, tv), "colours may look wrong") > 0, true)
+    check("supported needs no note", PictureNote({ hdr: "HDR10", base: "SDR" }, tv), "")
+    check("TV without HDR", PictureNote({ hdr: "HDR10", base: "SDR" }, noHdr), "This TV doesn't support HDR10, so it should play without HDR.")
+    plain = { dolby: invalid, curve: 0, codec: "HEVC" }
+    check("HDR only in the name", HdrFor(plain, "Film.2160p.HDR.x265.mkv").hdr, "HDR")
+    check("unreadable file", HdrFor(invalid, "Film 2160p DoVi.mp4").hdr, "Dolby Vision")
+    check("HDR10+ from the name", HdrFor({ dolby: invalid, curve: 16, codec: "HEVC" }, "Film.HDR10+.mkv").hdr, "HDR10+")
+    check("the file beats the name", HdrFor({ dolby: invalid, curve: 1, codec: "HEVC" }, "Film HDR.mkv").hdr, "")
+    check("H.264 is not HDR", HdrFor({ dolby: invalid, curve: 0, codec: "H.264" }, "Film HDR.mkv").hdr, "")
+    check("HDRip is not HDR", HdrFor(plain, "Film.HDRip.mkv").hdr, "")
     check("long list", ShortList(["a", "b", "a", "c", "d", "e", "f", "g"]), "a, b, c, d, e + 2 more")
     check("length", LengthText(8040), "2 h 14 min")
     check("whole hour", LengthText(3600), "1 h")

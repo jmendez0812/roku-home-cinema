@@ -64,10 +64,25 @@ log before sharing it.
   If several movies share a folder, name each picture after its movie: `Title (Year).jpg` and `Title (Year)-backdrop.jpg`.
 - An optional `info.json` beside a single movie can hold `{"title": "...", "year": 2020, "description": "...", "genres": ["Drama"]}`.
   Genres become filters in Movies, TV Shows and Library.
-- Length, resolution, HDR, audio and subtitles are read from inside MKV files. Other formats don't show them yet.
+- Length, resolution, HDR and audio are read from inside MKV, MP4 and MOV files, and subtitles from MKV files. An MP4 or MOV
+  larger than 2 GB can keep this at its end, where the TV can't reach it. Then only HDR in the file name is shown.
 
 - Subtitle files beside a video are offered in the player: `Title (Year).srt`, or with a language such as
   `Title (Year).en.srt`. Subtitles inside the video need nothing extra.
+
+## HDR
+
+The details screen has badges such as 4K and HDR10. If a video uses a format the TV doesn't have, it says what to expect:
+
+| In the file | On a TV with only HDR10 and HLG |
+|---|---|
+| HDR10, HLG | Plays in that format |
+| HDR10+ | Should play in HDR10. HDR10+ is only recognised by the file name |
+| Dolby Vision with an HDR10 or HLG version inside | Should play in that version |
+| Dolby Vision alone (profile 5) | The colours may look wrong |
+
+`npm run test-media` also makes a folder `dist\ssd\HDR Test` with five clips. Copy it to the SSD to check this on the TV, then
+delete it. Samples 3 and 4 are HDR10 clips labelled as Dolby Vision, so they test the app's messages, not real Dolby Vision.
 
 ## Pictures and previews
 
@@ -81,7 +96,7 @@ load faster than the originals, and sideways phone photos are turned upright. Co
 Your own photos are never changed. Photos without copies still open, but more slowly and perhaps on their side.
 
 Rest on a title for a moment to see its preview. Its details screen plays the clip too, unless you already
-started the video: then it gets Resume ready instead. Without a clip, the TV plays part of an MKV itself, which starts more
+started the video: then it gets Resume ready instead. Without a clip, the TV plays part of the video itself, which starts more
 slowly. It doesn't do that for HDR movies, because the whole TV could change its picture mode. Those need the clip.
 
 ## Admin page: pictures, titles and sections

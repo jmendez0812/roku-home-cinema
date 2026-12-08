@@ -8,6 +8,7 @@ end sub
 sub watchDrives()
     ' What was read from inside each video, by ID. Kept while the app is open, so a new scan needn't read it again.
     m.details = {}
+    m.supports = hdrSupport()
     fs = CreateObject("roFileSystem")
     fs.SetMessagePort(m.port)
     scanned = invalid
@@ -128,26 +129,55 @@ function madePictures(fs as object, root as string) as object
     return found
 end function
 
-' Reads length, picture and tracks from each new MKV, after the library is already on screen.
+' The HDR formats this TV can show
+function hdrSupport() as object
+    display = CreateObject("roDeviceInfo").GetDisplayProperties()
+    result = {}
+    for each pair in [["Hdr10", "HDR10"], ["Hdr10Plus", "HDR10+"], ["HLG", "HLG"], ["DolbyVision", "Dolby Vision"]]
+        result[pair[1]] = (display[pair[0]] = true)
+    end for
+    return result
+end function
+
+' Reads length, picture and tracks from each new video, after the library is already on screen.
 ' Returns false if a drive change or rescan request came in.
 function readDetails() as boolean
     timer = CreateObject("roTimespan")
     found = {}
-    tried = 0
+    tried = { mkv: 0, mp4: 0 }
+    done = { mkv: 0, mp4: 0 }
+    formats = {}
     for each item in m.videos
-        if StreamFormatFor(item.path) = "mkv" and not m.details.DoesExist(item.id)
+        if not m.details.DoesExist(item.id)
             if m.port.GetMessage() <> invalid then return false
-            tried = tried + 1
-            info = ReadMkvInfo({ path: item.path, ReadAt: readFilePart })
+            kind = StreamFormatFor(item.path)
+            tried[kind] = tried[kind] + 1
+            file = { path: item.path, size: item.size, ReadAt: readFilePart }
+            if kind = "mkv"
+                info = ReadMkvInfo(file)
+            else
+                info = ReadMp4Info(file)
+            end if
+            fields = DetailFields(info, Mid(item.path, Len(item.folder) + 1), m.supports)
+            found[item.id] = fields
             if info <> invalid
-                m.details[item.id] = DetailFields(info)
-                found[item.id] = m.details[item.id]
+                m.details[item.id] = fields
+                done[kind] = done[kind] + 1
+            end if
+            if fields.hdrText <> ""
+                name = fields.hdrText
+                if info <> invalid and info.dolby <> invalid then name = name + " " + info.dolby.profile.ToStr() + "." + info.dolby.match.ToStr()
+                if not formats.DoesExist(name) then formats[name] = 0
+                formats[name] = formats[name] + 1
             end if
             ' Leaves room for the screen and for a video that is starting.
             sleep(10)
         end if
     end for
-    if tried > 0 then print "[HomeCinema] Details: read "; found.Count(); " of "; tried; " MKV files in "; timer.TotalMilliseconds() / 1000; "s"
+    if found.Count() > 0
+        print "[HomeCinema] Details: read "; done.mkv; " of "; tried.mkv; " MKV and "; done.mp4; " of "; tried.mp4; " MP4 or MOV files in "; timer.TotalMilliseconds() / 1000; "s"
+        print "[HomeCinema] HDR: "; FormatJson(formats)
+    end if
     if found.Count() > 0 then m.top.details = found
     return true
 end function
@@ -155,7 +185,11 @@ end function
 function readFilePart(position as longinteger, length as integer) as object
     bytes = CreateObject("roByteArray")
     start% = position
-    if not bytes.ReadFile(m.path, start%, length) then return invalid
+    count% = length
+    ' Never past the end of the file
+    if m.size > 0 and position + length > m.size then count% = m.size - position
+    if count% < 1 then return invalid
+    if not bytes.ReadFile(m.path, start%, count%) then return invalid
     return bytes
 end function
 
@@ -268,6 +302,7 @@ sub addItems(parent as object, items as object)
             progressPercent: 0.0, clipPath: "", genreList: item.genres, addedAt: item.added
             sortTitle: item.sortTitle, searchText: SearchKey(item.title)
             lengthSeconds: 0, hdrText: "", audioText: "", subtitleText: ""
+            pictureNote: "", formatText: ""
         })
         if item.clip <> invalid then node.clipPath = item.clip
         if item.photos <> invalid then node.addFields({ photoList: item.photos })

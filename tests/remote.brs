@@ -226,6 +226,12 @@ sub testPreviews(scene as object, tasks as object)
     behind.state = "finished"
     check("picture returns", picture.visible, true)
     check("then the video loads", video.control, "prebuffer")
+    badges = childById(childById(details, "column"), "badges")
+    check("quality badge", badges.getChild(0).getChild(0).text, "1080p")
+    check("HDR badge", badges.getChild(1).getChild(0).text, "HDR10")
+    tasks.details = { recent1: { hdrText: "Dolby Vision", pictureNote: "Plays in HDR10." } }
+    check("badge follows the file", badges.getChild(1).getChild(0).text, "Dolby Vision")
+    check("note shows", childById(childById(details, "column"), "noteLabel").text, "Plays in HDR10.")
     press("back")
     press("OK")
     scene.callFunc("prepareVideo")
@@ -567,7 +573,7 @@ function list(name as string, count as integer) as object
             artNumber: 1, videoId: LCase(name) + i.ToStr(), subtitleFiles: []
             progressPercent: 0.0, clipPath: "", genreList: [], addedAt: i
             sortTitle: LCase(name) + Right("0" + i.ToStr(), 2), searchText: " " + LCase(node.title)
-            lengthSeconds: 0, hdrText: "", audioText: "", subtitleText: ""
+            lengthSeconds: 0, hdrText: "", audioText: "", subtitleText: "", pictureNote: "", formatText: ""
         })
     end for
     return root

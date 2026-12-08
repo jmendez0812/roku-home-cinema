@@ -22,6 +22,7 @@
     <script type="text/brightscript" uri="pkg:/source/photos.brs" />
     <script type="text/brightscript" uri="pkg:/source/tracks.brs" />
     <script type="text/brightscript" uri="pkg:/source/mkv.brs" />
+    <script type="text/brightscript" uri="pkg:/source/mp4.brs" />
     <script type="text/brightscript" uri="pkg:/source/fileinfo.brs" />
     <script type="text/brightscript" uri="pkg:/source/lists.brs" />
     <script type="text/brightscript" uri="ScanTask.brs" />

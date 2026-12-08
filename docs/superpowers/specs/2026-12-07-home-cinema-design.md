@@ -153,7 +153,7 @@ reset TV edits, and show registry space used. There is no PIN in this version.
 | File dates for Recently Added | To be checked in the listing test | Use dates recorded by the PC page |
 
 Badges describe the file. If the TV can't show that format, Details says what will be used instead.
-HDR information comes from the PC scan, or from tags in the file name if there was no PC scan.
+HDR information is read from inside the file on the TV, or from tags in the file name if that fails.
 
 ### Results on the TV, 2026-12-07
 

@@ -1,17 +1,20 @@
 // Creates small synthetic clips for the TV's test screen. It never reads personal media.
-// Output: dist/ssd/_TVApp, to be copied to the top level of the SSD.
+// Output: dist/ssd/_TVApp, and dist/ssd/HDR Test for the app itself. Copy them to the top level of the SSD.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildBif } from './bif.mjs';
+import { addDolbyVision } from './dolby.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist', 'ssd', '_TVApp', 'test');
 const spaced = join(out, 'Space Test (2024)');
 const work = mkdtempSync(join(tmpdir(), 'home-cinema-'));
+const samples = join(root, 'dist', 'ssd', 'HDR Test');
 mkdirSync(spaced, { recursive: true });
+mkdirSync(samples, { recursive: true });
 
 const SECONDS = 120;
 const ffmpeg = (...args) =>
@@ -74,6 +77,17 @@ try {
       '-c:a', 'aac', '-ac', '2', '-af', 'volume=0.3',
       join(out, `${name}.mkv`));
   }
+
+  // The names say nothing about HDR, so the app has to find it inside the files.
+  console.log('Creating the clips in HDR Test');
+  const remux = (from, to) => ffmpeg('-i', join(out, from), '-c', 'copy', '-tag:v', 'hvc1', to);
+  remux('hdr10.mkv', join(samples, 'Sample 1.mp4'));
+  remux('hlg.mkv', join(samples, 'Sample 2.mov'));
+  const hdr10 = readFileSync(join(samples, 'Sample 1.mp4'));
+  writeFileSync(join(samples, 'Sample 3.mp4'), addDolbyVision(hdr10, 8, 1));
+  writeFileSync(join(samples, 'Sample 4.mp4'), addDolbyVision(hdr10, 5, 0));
+  // TVs don't normally play ProRes, so this one should show the player's message.
+  ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=24:duration=5', '-c:v', 'prores_ks', join(samples, 'Sample 5.mov'));
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

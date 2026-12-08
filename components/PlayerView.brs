@@ -212,15 +212,13 @@ sub onPlaybackError()
     end if
     ' The TV's error text can contain a file name, so only the number is logged.
     print "[HomeCinema] Player: error "; m.video.errorCode
+    ' -5 is Roku's number for an unknown or unsupported format. Read before stopping, which may clear it.
+    isFormatError = (m.video.errorCode = -5)
     saveProgress()
     wasPlaying = m.hasStarted
     m.isActive = false
     stopVideo()
-    if wasPlaying
-        m.loadingText.text = "Playback stopped. Check that the drive is still connected. Press Back to return."
-    else
-        m.loadingText.text = "This video couldn't be played. The TV may not support its format. Press Back to return."
-    end if
+    m.loadingText.text = PlaybackProblem(wasPlaying, isFormatError, m.item.formatText, m.item.pictureNote)
     m.loading.visible = true
     m.top.setFocus(true)
 end sub

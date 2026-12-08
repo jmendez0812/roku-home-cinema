@@ -3,7 +3,7 @@
 
 ' file has ReadAt(position, length), which returns an roByteArray or invalid.
 ' Returns invalid if this isn't a readable MKV.
-' Otherwise { seconds, width, height, hdr, audio: [{ language, name, channels }], subtitles: [{ language, name }] }.
+' Otherwise the fields of EmptyInfo, with audio: [{ language, name, channels, codec }] and subtitles: [{ language, name }].
 function ReadMkvInfo(file as object) as object
     reader = { file: file, start: 0&, bytes: CreateObject("roByteArray") }
     header = MkvElement(reader, 0&)
@@ -11,7 +11,7 @@ function ReadMkvInfo(file as object) as object
     segment = MkvElement(reader, header.finish)
     if segment = invalid or segment.id <> "18538067" then return invalid
 
-    info = { seconds: 0, width: 0, height: 0, hdr: "", audio: [], subtitles: [] }
+    info = EmptyInfo()
     hasLength = false
     hasTracks = false
     position = segment.body
@@ -36,6 +36,39 @@ function ReadMkvInfo(file as object) as object
     return info
 end function
 
+' curve: how brightness is stored. 16 is HDR10's, 18 is HLG's, 0 is not known.
+' dolby: { profile, match } for Dolby Vision, otherwise invalid
+function EmptyInfo() as object
+    return { seconds: 0, width: 0, height: 0, codec: "", curve: 0, dolby: invalid, audio: [], subtitles: [] }
+end function
+
+' The same few bytes in MKV and MP4. match says which ordinary format the video also works as.
+function ReadDolbyConfig(reader as object, position as longinteger) as object
+    offset = MkvLoad(reader, position, 5)
+    if offset < 0 then return { profile: 0, match: 0 }
+    return { profile: Int(reader.bytes[offset + 2] / 2), match: Int(reader.bytes[offset + 4] / 16) }
+end function
+
+' "V_MPEGH/ISO/HEVC" and "hvc1" both become "HEVC". Unknown ones become "".
+function CodecName(id as string) as string
+    names = [
+        ["v_mpegh", "HEVC"], ["hvc1", "HEVC"], ["hev1", "HEVC"], ["dvh1", "HEVC"], ["dvhe", "HEVC"]
+        ["v_mpeg4/iso/avc", "H.264"], ["avc1", "H.264"], ["avc3", "H.264"], ["dva1", "H.264"], ["dvav", "H.264"]
+        ["v_av1", "AV1"], ["av01", "AV1"], ["dav1", "AV1"], ["v_vp9", "VP9"], ["vp09", "VP9"], ["v_vp8", "VP8"]
+        ["v_mpeg4", "MPEG-4"], ["mp4v", "MPEG-4"], ["v_mpeg2", "MPEG-2"], ["v_mpeg1", "MPEG-1"]
+        ["apc", "ProRes"], ["ap4", "ProRes"]
+        ["a_aac", "AAC"], ["mp4a", "AAC"], ["a_ac3", "AC3"], ["ac-3", "AC3"], ["a_eac3", "E-AC3"], ["ec-3", "E-AC3"]
+        ["a_truehd", "TrueHD"], ["mlpa", "TrueHD"], ["a_dts", "DTS"], ["dts", "DTS"], ["a_flac", "FLAC"], ["flac", "FLAC"]
+        ["a_opus", "Opus"], ["opus", "Opus"], ["a_vorbis", "Vorbis"], ["a_mpeg/l3", "MP3"], ["a_mpeg", "MPEG"], ["alac", "ALAC"]
+        ["a_pcm", "PCM"], ["lpcm", "PCM"], ["sowt", "PCM"], ["twos", "PCM"], ["ipcm", "PCM"]
+    ]
+    key = LCase(id)
+    for each pair in names
+        if Left(key, Len(pair[0])) = pair[0] then return pair[1]
+    end for
+    return ""
+end function
+
 sub ReadMkvLength(reader as object, element as object, info as object)
     scale = 1000000.0#
     length = 0.0#
@@ -49,12 +82,15 @@ end sub
 sub ReadMkvTrack(reader as object, track as object, info as object)
     kind = 0
     ' The format says a missing language means English.
-    result = { language: "eng", name: "", channels: 1 }
+    result = { language: "eng", name: "", channels: 1, codec: "" }
+    picture = EmptyInfo()
     for each child in MkvChildren(reader, track)
         if child.id = "83"
             kind = MkvNumber(reader, child)
         else if child.id = "22B59C"
             result.language = MkvText(reader, child)
+        else if child.id = "86"
+            result.codec = CodecName(MkvText(reader, child))
         else if child.id = "536E"
             result.name = MkvText(reader, child)
         else if child.id = "E1"
@@ -62,32 +98,41 @@ sub ReadMkvTrack(reader as object, track as object, info as object)
                 if detail.id = "9F" then result.channels = MkvNumber(reader, detail)
             end for
         else if child.id = "E0"
-            ReadMkvPicture(reader, child, info)
+            ReadMkvPicture(reader, child, picture)
         else if child.id = "41E4"
+            isDolby = false
+            config = invalid
             for each detail in MkvChildren(reader, child)
-                ' "dvcC" and "dvvC"
                 if detail.id = "41E7"
+                    ' "dvcC", "dvvC" and "dvwC"
                     mapping = MkvNumber(reader, detail)
-                    if mapping = 1685480259 or mapping = 1685485123 then info.hdr = "Dolby Vision"
+                    isDolby = (mapping = 1685480259 or mapping = 1685485123 or mapping = 1685485379)
+                else if detail.id = "41ED"
+                    config = detail
                 end if
             end for
+            if isDolby and config <> invalid then picture.dolby = ReadDolbyConfig(reader, config.body)
         end if
     end for
+    ' Only the first picture counts. A second one can hold Dolby Vision extras or a cover.
+    if kind = 1 and info.width = 0
+        info.width = picture.width
+        info.height = picture.height
+        info.codec = result.codec
+        info.curve = picture.curve
+        info.dolby = picture.dolby
+    end if
     if kind = 2 then info.audio.Push(result)
     if kind = 17 then info.subtitles.Push({ language: result.language, name: result.name })
 end sub
 
-sub ReadMkvPicture(reader as object, element as object, info as object)
+sub ReadMkvPicture(reader as object, element as object, picture as object)
     for each child in MkvChildren(reader, element)
-        if child.id = "B0" then info.width = MkvNumber(reader, child)
-        if child.id = "BA" then info.height = MkvNumber(reader, child)
+        if child.id = "B0" then picture.width = MkvNumber(reader, child)
+        if child.id = "BA" then picture.height = MkvNumber(reader, child)
         if child.id = "55B0"
             for each detail in MkvChildren(reader, child)
-                if detail.id = "55BA" and info.hdr = ""
-                    curve = MkvNumber(reader, detail)
-                    if curve = 16 then info.hdr = "HDR10"
-                    if curve = 18 then info.hdr = "HLG"
-                end if
+                if detail.id = "55BA" then picture.curve = MkvNumber(reader, detail)
             end for
         end if
     end for

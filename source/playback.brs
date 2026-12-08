@@ -29,6 +29,22 @@ function SkipStep(key as string, repeats as integer) as integer
     return fastest
 end function
 
+' What the player says when a video stops or won't start.
+' formats: such as "HEVC video and TrueHD audio", or ""
+function PlaybackProblem(wasPlaying as boolean, isFormatError as boolean, formats as string, note as string) as string
+    ending = " Press Back to return."
+    if wasPlaying and not isFormatError then return "Playback stopped. Check that the drive is still connected." + ending
+    text = "This video couldn't be played."
+    if wasPlaying then text = "Playback stopped."
+    if formats <> ""
+        text = text + " It has " + formats + ". The TV may not support that."
+    else
+        text = text + " The TV may not support its format."
+    end if
+    if note <> "" then text = text + " " + note
+    return text + ending
+end function
+
 ' Stays inside the video, and far enough from its end to see where it landed. duration is 0 when unknown.
 function SkipTarget(position as integer, change as integer, duration as integer) as integer
     target = position + change
