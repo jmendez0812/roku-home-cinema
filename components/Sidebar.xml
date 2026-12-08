@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Sidebar" extends="Group">
+    <interface>
+        <!-- The highlighted entry: 0 Home, 1 Movies, 2 TV Shows, 3 Library, 4 Settings -->
+        <field id="index" type="integer" value="0" onChange="update" />
+        <!-- The entry whose screen is open -->
+        <field id="current" type="integer" value="0" onChange="update" />
+        <field id="isActive" type="boolean" value="false" onChange="update" />
+        <field id="status" type="string" alias="statusLabel.text" />
+    </interface>
+    <script type="text/brightscript" uri="Sidebar.brs" />
+    <children>
+        <Poster width="250" height="1080" uri="pkg:/images/sidebar.png" />
+        <Poster translation="[56, 64]" width="126" height="54" uri="pkg:/images/logo.png" />
+        <Poster id="currentPill" width="236" height="102" uri="pkg:/images/nav_current.png" />
+        <Poster id="focusPill" width="236" height="102" uri="pkg:/images/nav_focus.png" visible="false" />
+        <Group id="entries" />
+        <Label id="statusLabel" translation="[38, 680]" width="180" wrap="true" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
+    </children>
+</component>

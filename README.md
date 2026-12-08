@@ -1,10 +1,10 @@
-# Home Cinema
+# NOVA
 
 A private Roku app that plays movies, family videos and photos from an SSD plugged into the TV.
 It is sideloaded for one family and makes no network calls.
 
-Status: milestone 4 of 9 (player). See the
-[design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
+Status: milestones 1 to 4 of 9 are done, and the [NOVA redesign](docs/superpowers/specs/2026-12-08-nova-redesign.md) is at
+stage 1 of 4. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
 
 ## First-time setup
 
@@ -49,14 +49,14 @@ port = 8085, connection type = Telnet. Close the log window first.
 
 1. Run `npm run test-media` once. It creates small synthetic clips in `dist\ssd\_TVApp` using ffmpeg.
 2. Copy that `_TVApp` folder to the top level of the SSD, then eject the SSD and plug it into the TV.
-3. Run `.\deploy -Logs`, press * on the home screen, and work down the list.
+3. Run `.\deploy -Logs`, open Settings, choose SSD tests, and work down the list.
 
 Our own log messages never include the names of your files. Roku OS can add its own warnings that do, so check a
 log before sharing it.
 
 ## How the SSD is read
 
-- The top folder decides the tab: `Movies`, `TV Series`, `Family Videos` or `Photos`.
+- The top folder decides the category: `Movies`, `TV Series`, `Family Videos` or `Photos`.
 - Videos anywhere else are sorted by name: `S01E02` goes to TV Series; release-style names, `Title (Year)` and MKVs
   go to Movies; the rest go to Other.
 - Pictures inside installed programs are ignored.
@@ -71,9 +71,14 @@ log before sharing it.
 
 | Where | Button | What it does |
 |---|---|---|
-| Home screen | OK or Play on a title | Watch, or resume where you stopped |
-| Home screen | Up from the tiles | Watch, Resume and Start over |
-| Home screen | Back | Go to the tabs; from the tabs, close the app |
+| Anywhere | Left from the first item | Open the sidebar |
+| Sidebar | OK or Right | Open that screen |
+| Continue Watching | OK | Resume at once |
+| Other titles | OK or * | Open the details, with Play, Resume and Start over |
+| Any title | Play | Watch, or resume where you stopped |
+| Any row | Hold an arrow | Keep moving |
+| Home screen | Back | Go to the top, then the sidebar, then close the app |
+| Other screens | Back | Go back |
 | Video | Play, Left, Right, Rewind, Fast Forward | Roku's normal playback controls |
 | Video | Down | Audio and subtitles |
 | Video | Back | Save your place and return |
@@ -83,6 +88,7 @@ Your place in each video is saved on the TV, never on the SSD. Uninstalling the 
 ## Checks on the PC
 
 Run `npm install` once, then `npm test`. It validates the Roku code and tests the scanner on a pretend drive.
+It also runs the real screens without drawing them, and presses remote buttons to check what gets highlighted.
 
 ## Troubleshooting
 

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A grid of one category, or of everything on the drive. -->
+<component name="LibraryView" extends="Group">
+    <interface>
+        <!-- { name: "play", "details" or "album", item } -->
+        <field id="action" type="assocarray" alwaysNotify="true" />
+        <function name="openSection" />
+        <function name="setActive" />
+        <function name="handleKey" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/rows.brs" />
+    <script type="text/brightscript" uri="LibraryView.brs" />
+    <children>
+        <RowsView id="rows" startY="150" anchorY="392" gap="40" />
+        <Label id="emptyLabel" translation="[302, 170]" width="1200" wrap="true" lineSpacing="8" color="0x9CA3AFFF" font="font:MediumSystemFont" visible="false" />
+    </children>
+</component>

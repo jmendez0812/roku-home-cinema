@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Rows of cards that scroll up and down, for both the home screen and the library grids.
+    Receives every remote press itself, so none is lost while something is still moving.
+-->
+<component name="RowsView" extends="Group">
+    <interface>
+        <!-- Where the first row starts, and where the cards of any later row settle when highlighted -->
+        <field id="startY" type="integer" value="0" />
+        <field id="anchorY" type="integer" value="0" />
+        <field id="gap" type="integer" value="40" />
+        <!-- The highlighted row's position -->
+        <field id="rowIndex" type="integer" value="0" />
+        <!-- An optional page title that scrolls with the rows -->
+        <field id="title" type="string" alias="pageTitle.text" />
+        <field id="showClock" type="boolean" alias="clock.visible" />
+        <function name="setRows" />
+        <function name="setActive" />
+        <function name="handleKey" />
+        <function name="goToTop" />
+        <function name="focusedItem" />
+        <function name="focusedRowIsStarted" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/rows.brs" />
+    <script type="text/brightscript" uri="RowsView.brs" />
+    <children>
+        <Group id="page">
+            <Label id="pageTitle" translation="[302, 56]" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+            <ClockLabel id="clock" translation="[1566, 56]" />
+        </Group>
+        <Animation id="scroll" duration="0.17" easeFunction="outCubic">
+            <Vector2DFieldInterpolator id="scrollPath" key="[0.0, 1.0]" keyValue="[ [0, 0], [0, 0] ]" fieldToInterp="page.translation" />
+        </Animation>
+        <Timer id="prepareTimer" duration="0.2" />
+    </children>
+</component>

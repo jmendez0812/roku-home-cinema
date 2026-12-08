@@ -267,5 +267,5 @@ function ArtNumber(title as string) as integer
     for i = 1 to Len(title)
         total = total + Asc(Mid(title, i, 1))
     end for
-    return total mod 4 + 1
+    return total mod 6 + 1
 end function

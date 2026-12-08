@@ -85,6 +85,8 @@ silently. A temporary scan cache may use `cachefs:`, which Roku can clear at any
 
 ### Home screen
 
+Replaced by the [NOVA redesign](2026-12-08-nova-redesign.md). Kept for history.
+
 Based on the owner's reference image, with speed put first.
 
 ```

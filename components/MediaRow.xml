@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- One sideways row of cards. Has only as many cards as fit on screen plus one each side, and reuses them. -->
+<component name="MediaRow" extends="Group">
+    <interface>
+        <function name="showRow" />
+        <function name="moveTo" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/rows.brs" />
+    <script type="text/brightscript" uri="MediaRow.brs" />
+    <children>
+        <Label id="heading" translation="[302, 0]" color="0xFFFFFFFF" font="font:MediumSystemFont" />
+        <Rectangle id="line" height="1" color="0xFFFFFF1F" />
+        <Group id="strip" />
+        <Animation id="slide" duration="0.14" easeFunction="outCubic">
+            <Vector2DFieldInterpolator id="slidePath" key="[0.0, 1.0]" keyValue="[ [0, 0], [0, 0] ]" fieldToInterp="strip.translation" />
+        </Animation>
+    </children>
+</component>

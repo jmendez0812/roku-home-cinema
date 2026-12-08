@@ -214,7 +214,8 @@ function listOrEmpty(value as dynamic) as object
 end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
-    if not press then return false
+    ' Once closed, the player must never take a press meant for another screen.
+    if not press or not m.top.visible then return false
     if m.menu.visible
         if key = "back"
             closeMenu()

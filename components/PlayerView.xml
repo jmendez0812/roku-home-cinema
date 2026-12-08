@@ -16,7 +16,7 @@
 
         <!-- Covers the picture until the right place in the video is on screen. -->
         <Group id="loading" visible="false">
-            <Poster width="1920" height="1080" uri="pkg:/images/plain.jpg" />
+            <Rectangle width="1920" height="1080" color="0x050608FF" />
             <Label
                 id="loadingTitle"
                 translation="[260, 400]"
@@ -32,7 +32,7 @@
                 width="1400"
                 horizAlign="center"
                 wrap="true"
-                color="0xC5D2E8FF"
+                color="0x9CA3AFFF"
                 font="font:MediumSystemFont" />
         </Group>
 
@@ -46,9 +46,9 @@
                 itemSize="[550, 56]"
                 numRows="8"
                 vertFocusAnimationStyle="floatingFocus"
-                color="0xC5D2E8FF"
+                color="0x9CA3AFFF"
                 focusedColor="0xFFFFFFFF"
-                focusBitmapBlendColor="0x7A4DE8FF"
+                focusBitmapBlendColor="0x0077C2FF"
                 focusFootprintBlendColor="0x00000000"
                 font="font:SmallSystemFont"
                 focusedFont="font:SmallBoldSystemFont" />
@@ -58,9 +58,9 @@
                 itemSize="[550, 56]"
                 numRows="8"
                 vertFocusAnimationStyle="floatingFocus"
-                color="0xC5D2E8FF"
+                color="0x9CA3AFFF"
                 focusedColor="0xFFFFFFFF"
-                focusBitmapBlendColor="0x7A4DE8FF"
+                focusBitmapBlendColor="0x0077C2FF"
                 focusFootprintBlendColor="0x00000000"
                 font="font:SmallSystemFont"
                 focusedFont="font:SmallBoldSystemFont" />

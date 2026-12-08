@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A large picture that fills its box without stretching, and fades from one title to the next. -->
+<component name="BackdropView" extends="Group">
+    <interface>
+        <field id="boxWidth" type="float" value="1920" />
+        <field id="boxHeight" type="float" value="1080" />
+        <function name="showPicture" />
+        <function name="clearPictures" />
+    </interface>
+    <script type="text/brightscript" uri="BackdropView.brs" />
+    <children>
+        <Group id="box">
+            <!-- The TV logs the names of pictures taller than 1080, so they are loaded smaller than that. -->
+            <Poster id="lower" loadDisplayMode="limitSize" loadWidth="1500" loadHeight="1000" />
+            <Poster id="upper" loadDisplayMode="limitSize" loadWidth="1500" loadHeight="1000" opacity="0" />
+        </Group>
+        <Animation id="fade" duration="0.45" easeFunction="inOutQuad">
+            <FloatFieldInterpolator id="fadePath" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="upper.opacity" />
+        </Animation>
+    </children>
+</component>

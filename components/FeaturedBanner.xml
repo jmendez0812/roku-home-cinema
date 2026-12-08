@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The large title at the top of the home screen. -->
+<component name="FeaturedBanner" extends="Group">
+    <interface>
+        <function name="setItems" />
+        <function name="setEntries" />
+        <function name="showNext" />
+        <function name="setActive" />
+        <function name="moveButton" />
+        <function name="selectedButton" />
+        <function name="currentItem" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/progress.brs" />
+    <script type="text/brightscript" uri="pkg:/source/itemtext.brs" />
+    <script type="text/brightscript" uri="FeaturedBanner.brs" />
+    <children>
+        <BackdropView id="backdrop" translation="[520, 0]" boxWidth="1400" boxHeight="640" />
+        <Poster translation="[520, 0]" width="1400" height="640" uri="pkg:/images/hero_fade.png" />
+        <ClockLabel translation="[1566, 56]" />
+        <Group id="chip">
+            <Poster width="156" height="40" uri="pkg:/images/chip.png" />
+            <Label translation="[34, 0]" width="112" height="40" vertAlign="center" text="FEATURED" color="0xFFFFFFFF" font="font:TinyBoldSystemFont" />
+        </Group>
+        <Label id="titleLabel" width="820" wrap="true" maxLines="2" lineSpacing="0" color="0xFFFFFFFF" font="font:ExtraLargeBoldSystemFont" />
+        <Label id="factsLabel" width="760" color="0xD1D5DBFF" font="font:SmallSystemFont" />
+        <Label id="descriptionLabel" width="680" wrap="true" maxLines="2" lineSpacing="4" color="0x9CA3AFFF" font="font:SmallSystemFont" />
+        <PillButton id="playButton" translation="[302, 466]" icon="play" text="Play" />
+        <PillButton id="infoButton" translation="[566, 466]" icon="info" text="More Info" />
+    </children>
+</component>

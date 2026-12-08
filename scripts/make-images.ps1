@@ -1,9 +1,8 @@
-# Draws the app's icons, splash screens and home screen artwork.
-# Panels, rounded corners and gradients are drawn here once, so the TV only has to show pictures.
-# Only needed when the look changes. Panel positions must match components/HomeView.xml.
+# Draws the app's icons, splash screens and interface artwork.
+# Glows, fades and rounded corners are drawn here once, so the TV only has to show pictures.
+# Only needed when the look changes. Sizes must match the components that use them.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-
 $out = Join-Path (Split-Path -Parent $PSScriptRoot) 'images'
 New-Item -ItemType Directory -Force $out | Out-Null
 
@@ -13,22 +12,181 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Runtime.InteropServices;
 
-public static class Art {
-    public static readonly Color Panel = Color.FromArgb(0x0E, 0x1A, 0x30);
-    public static readonly Color Card = Color.FromArgb(0x18, 0x2A, 0x4A);
-    static readonly Color Purple = Color.FromArgb(0x8B, 0x4D, 0xFF);
-    static readonly Color Coral = Color.FromArgb(0xFF, 0x5A, 0x4E);
+public static class Nova {
+    public static string Dir;
+    static readonly double[] Page = { 5, 6, 8 };
+    static readonly double[] Blue = { 0, 168, 255 };
+    static readonly double[] White = { 255, 255, 255 };
+    // Glows reach this far outside a card or button.
+    const int Margin = 18;
 
-    public static GraphicsPath Round(float x, float y, float w, float h, float r) {
-        var p = new GraphicsPath();
-        float d = r * 2;
-        p.AddArc(x, y, d, d, 180, 90);
-        p.AddArc(x + w - d, y, d, d, 270, 90);
-        p.AddArc(x + w - d, y + h - d, d, d, 0, 90);
-        p.AddArc(x, y + h - d, d, d, 90, 90);
-        p.CloseFigure();
-        return p;
+    static double Clamp(double v) { return Math.Max(0, Math.Min(1, v)); }
+    static double Smooth(double v) { v = Clamp(v); return v * v * (3 - 2 * v); }
+    static double Mix(double a, double b, double t) { return a + (b - a) * t; }
+
+    // Fills a picture from a function giving red, green, blue (0-255) and alpha (0-1).
+    static Bitmap Paint(int w, int h, Func<int, int, double[]> pixel) {
+        var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        var data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, bmp.PixelFormat);
+        var bytes = new byte[data.Stride * h];
+        // A trace of noise hides banding in dark gradients.
+        var rnd = new Random(7);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            var c = pixel(x, y);
+            int i = y * data.Stride + x * 4;
+            double n = rnd.NextDouble();
+            bytes[i] = (byte)Math.Min(255, c[2] + n); bytes[i + 1] = (byte)Math.Min(255, c[1] + n); bytes[i + 2] = (byte)Math.Min(255, c[0] + n);
+            double a = Clamp(c[3]) * 255;
+            bytes[i + 3] = (byte)(a <= 0 ? 0 : Math.Min(255, a + n));
+        }
+        Marshal.Copy(bytes, 0, data.Scan0, bytes.Length);
+        bmp.UnlockBits(data);
+        return bmp;
+    }
+
+    static void Png(Bitmap b, string name) { b.Save(Path.Combine(Dir, name), ImageFormat.Png); b.Dispose(); }
+    static void Jpeg(Bitmap b, string name, long quality) {
+        using (var flat = new Bitmap(b.Width, b.Height, PixelFormat.Format24bppRgb)) {
+            using (var g = Graphics.FromImage(flat)) g.DrawImage(b, 0, 0, b.Width, b.Height);
+            var p = new EncoderParameters(1);
+            p.Param[0] = new EncoderParameter(Encoder.Quality, quality);
+            flat.Save(Path.Combine(Dir, name), Array.Find(ImageCodecInfo.GetImageEncoders(), c => c.MimeType == "image/jpeg"), p);
+        }
+        b.Dispose();
+    }
+
+    // Distance to the edge of a rounded box: negative inside, positive outside.
+    static double Edge(double x, double y, double left, double top, double w, double h, double r) {
+        double qx = Math.Abs(x + .5 - left - w / 2) - w / 2 + r, qy = Math.Abs(y + .5 - top - h / 2) - h / 2 + r;
+        return Math.Sqrt(Math.Pow(Math.Max(qx, 0), 2) + Math.Pow(Math.Max(qy, 0), 2)) + Math.Min(Math.Max(qx, qy), 0) - r;
+    }
+
+    static double[] Over(double[] top, double ta, double[] under, double ua) {
+        ta = Clamp(ta); ua = Clamp(ua);
+        double a = ta + ua * (1 - ta);
+        if (a <= 0) return new double[] { 0, 0, 0, 0 };
+        var c = new double[4];
+        for (int i = 0; i < 3; i++) c[i] = (top[i] * ta + under[i] * ua * (1 - ta)) / a;
+        c[3] = a;
+        return c;
+    }
+
+    // Blue outline with a soft glow outside it.
+    public static void Ring(int w, int h, double r, string name) {
+        Png(Paint(w + Margin * 2, h + Margin * 2, (x, y) => {
+            double d = Edge(x, y, Margin, Margin, w, h, r);
+            double line = Clamp(2 - Math.Abs(d));
+            double glow = d > 0 ? .5 * Math.Exp(-d * d / 60) * Clamp((Margin - d) / 5) : .22 * Math.Exp(-d * d / 40);
+            return Over(new double[] { 40, 184, 255 }, line, Blue, glow);
+        }), name);
+    }
+
+    // Lies over a card's picture: page colour outside the corners, a faint border, and shade behind text.
+    public static void Mask(int w, int h, double r, double shade, string name) {
+        Png(Paint(w, h, (x, y) => {
+            double d = Edge(x, y, 0, 0, w, h, r);
+            double dark = shade * Smooth((double)y / h * 1.5 - .4);
+            double border = .09 * Clamp(1.5 - Math.Abs(d + 1));
+            var inside = Over(White, border, Page, dark);
+            return Over(Page, Clamp(d + .5), inside, inside[3]);
+        }), name);
+    }
+
+    public static void Pill(int w, int h, string kind, string name) {
+        Png(Paint(w + Margin * 2, h + Margin * 2, (x, y) => {
+            double d = Edge(x, y, Margin, Margin, w, h, h / 2.0);
+            double inside = Clamp(.5 - d);
+            double line = Clamp(1.8 - Math.Abs(d + 1));
+            double t = Clamp((double)(y - Margin) / h);
+            if (kind == "glass") return Over(White, line * .14, new double[] { 24, 30, 42 }, inside * .72);
+            if (kind == "current") return Over(White, 0, White, inside * .06);
+            double glow = d > 0 ? .55 * Math.Exp(-d * d / 60) * Clamp((Margin - d) / 5) : 0;
+            double[] fill = kind == "nav"
+                ? new double[] { Mix(4, 2, t), Mix(58, 34, t), Mix(104, 62, t) }
+                : new double[] { Mix(0, 0, t), Mix(128, 82, t), Mix(226, 164, t) };
+            var body = Over(fill, inside, Blue, glow);
+            return Over(new double[] { 70, 196, 255 }, line, body, body[3]);
+        }), name);
+    }
+
+    // Blends the featured picture into the page on its left and bottom. Drawn at half size.
+    public static void HeroFade(int w, int h) {
+        Png(Paint(w, h, (x, y) => {
+            double left = 1 - Smooth((double)x / w / .62), low = Smooth(((double)y / h - .42) / .52);
+            double top = .35 * (1 - Smooth((double)y / h / .25));
+            return new double[] { 5, 6, 8, 1 - (1 - left) * (1 - low) * (1 - top) };
+        }), "hero_fade.png");
+    }
+
+    public static void DetailsFade(int w, int h) {
+        Png(Paint(w, h, (x, y) => {
+            double left = .86 * (1 - Smooth((double)x / w / .75)), low = .97 * Smooth(((double)y / h - .3) / .62);
+            return new double[] { 5, 6, 8, 1 - (1 - left) * (1 - low) };
+        }), "details_fade.png");
+    }
+
+    // Dark glass that sweeps away at the bottom, with a thin edge line.
+    public static void Sidebar(int w, int h, int edge) {
+        Png(Paint(w, h, (x, y) => {
+            double right = edge - Math.Pow(Smooth((y - 760) / 320.0), 1.3) * (edge + 30);
+            double slope = y > 760 ? 2.2 : 1;
+            double d = (x - right) / slope;
+            double inside = Clamp(.5 - d);
+            double light = .12 + .5 * Math.Exp(-Math.Pow((y - 800) / 170.0, 2));
+            double line = Clamp(1.2 - Math.Abs(d)) * light;
+            double sheen = d < 0 ? .13 * Math.Exp(d / 34) * light : 0;
+            var body = Over(Blue, sheen, new double[] { 8, 11, 16 }, inside * .95);
+            return Over(new double[] { 60, 170, 235 }, line, body, body[3]);
+        }), "sidebar.png");
+    }
+
+    // An invented landscape: sky, a large moon and misty ridges. Stands in for missing artwork.
+    public static void Scene(int seed, int w, int h, double moonX, double[] sky, double[] glow, string name) {
+        var rnd = new Random(seed * 101);
+        const int layers = 5;
+        var ridge = new double[layers][];
+        for (int l = 0; l < layers; l++) {
+            ridge[l] = new double[w];
+            double p1 = rnd.NextDouble() * 6, p2 = rnd.NextDouble() * 6, p3 = rnd.NextDouble() * 6, f = 2.2 + rnd.NextDouble() * 2;
+            double rough = seed % 2 == 0 ? .5 : 1.5;
+            for (int x = 0; x < w; x++) {
+                double u = (double)x / h;
+                double v = Math.Sin(u * f + p1) * .06 + Math.Sin(u * f * 2.7 + p2) * .026;
+                for (int o = 0; o < 5; o++) v += rough * (Math.Abs(Math.Sin(u * 7 * Math.Pow(1.9, o) + p3 * (o + 1))) - .5) * .034 / Math.Pow(1.75, o);
+                ridge[l][x] = .5 + l * .105 + v * (1 - l * .08);
+            }
+        }
+        double my = .34, mr = .25;
+        var stars = new System.Collections.Generic.HashSet<int>();
+        for (int i = 0; i < w * h / 5200; i++) stars.Add(rnd.Next(h / 2) * w + rnd.Next(w));
+        Jpeg(Paint(w, h, (x, y) => {
+            double v = (double)y / h, dx = (x - moonX * w) / h, dy = v - my, dist = Math.Sqrt(dx * dx + dy * dy);
+            var c = new double[4];
+            double haze = Math.Exp(-dist * dist / .2) * .75 + .4 * Math.Exp(-Math.Pow((v - .56) / .16, 2));
+            for (int i = 0; i < 3; i++) c[i] = Mix(sky[i] * (.35 + v * .9), glow[i], Clamp(haze) * .62);
+            if (stars.Contains(y * w + x) && dist > mr) for (int i = 0; i < 3; i++) c[i] = Mix(c[i], 255, .45);
+            double moon = Clamp((mr - dist) * h / 1.6);
+            if (moon > 0) {
+                // Lit from the upper right, with faint markings
+                double light = .38 + .62 * Smooth((dx - dy) / mr * .5 + .55);
+                double marks = 1 - .1 * (Math.Sin(dx * 31 + Math.Sin(dy * 23) * 2) * Math.Sin(dy * 27 + dx * 9) + 1) / 2;
+                for (int i = 0; i < 3; i++) c[i] = Mix(c[i], Math.Min(255, (glow[i] * .6 + 102) * light * marks), moon * .93);
+            }
+            for (int l = 0; l < layers; l++) {
+                double below = (v - ridge[l][x]) * h;
+                if (below < -1) continue;
+                double near = (double)l / (layers - 1), mist = Math.Exp(-Math.Max(0, below) / h / .1);
+                for (int i = 0; i < 3; i++) {
+                    double land = Mix(glow[i] * .42 + sky[i] * .4, 5, Math.Pow(near, .55));
+                    land = Mix(land, glow[i], (1 - near) * .3 * (1 - mist) + .07 * mist);
+                    c[i] = Mix(c[i], land, Clamp(below + 1));
+                }
+            }
+            c[3] = 1;
+            return c;
+        }), name, 90);
     }
 
     static Graphics Start(Bitmap b) {
@@ -38,208 +196,135 @@ public static class Art {
         return g;
     }
 
-    static Brush Accent(float x, float y, float w, float h) {
-        return new LinearGradientBrush(new RectangleF(x - 1, y - 1, w + 2, h + 2), Purple, Coral, 20f);
+    static GraphicsPath Box(float x, float y, float w, float h, float r) {
+        var p = new GraphicsPath();
+        p.AddArc(x, y, r * 2, r * 2, 180, 90); p.AddArc(x + w - r * 2, y, r * 2, r * 2, 270, 90);
+        p.AddArc(x + w - r * 2, y + h - r * 2, r * 2, r * 2, 0, 90); p.AddArc(x, y + h - r * 2, r * 2, r * 2, 90, 90);
+        p.CloseFigure();
+        return p;
     }
 
-    // Soft glows on a dark base. glows: x, y, radius (all relative), r, g, b. A little noise hides banding.
-    public static Bitmap Glow(int w, int h, double[] b, double[][] glows) {
-        var bmp = new Bitmap(w, h, PixelFormat.Format24bppRgb);
-        var data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, bmp.PixelFormat);
-        var row = new byte[data.Stride];
-        var rnd = new Random(7);
-        double aspect = (double)w / h;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                double r = b[0], gr = b[1], bl = b[2];
-                foreach (var s in glows) {
-                    double dx = ((double)x / w - s[0]) * aspect, dy = (double)y / h - s[1];
-                    double a = Math.Exp(-(dx * dx + dy * dy) / (s[2] * s[2]));
-                    r += (s[3] - r) * a; gr += (s[4] - gr) * a; bl += (s[5] - bl) * a;
-                }
-                double n = rnd.NextDouble();
-                row[x * 3] = (byte)Math.Min(255, bl + n);
-                row[x * 3 + 1] = (byte)Math.Min(255, gr + n);
-                row[x * 3 + 2] = (byte)Math.Min(255, r + n);
-            }
-            System.Runtime.InteropServices.Marshal.Copy(row, 0, data.Scan0 + y * data.Stride, data.Stride);
-        }
-        bmp.UnlockBits(data);
-        return bmp;
-    }
-
-    public static void Jpeg(Bitmap b, string path, long quality) {
-        var p = new EncoderParameters(1);
-        p.Param[0] = new EncoderParameter(Encoder.Quality, quality);
-        b.Save(path, Array.Find(ImageCodecInfo.GetImageEncoders(), c => c.MimeType == "image/jpeg"), p);
-    }
-
-    static void DrawPanel(Graphics g, float x, float y, float w, float h, float r) {
-        using (var p = Round(x, y, w, h, r)) using (var f = new SolidBrush(Panel)) g.FillPath(f, p);
-        using (var p = Round(x + 1, y + 1, w - 2, h - 2, r - 1)) using (var pen = new Pen(Color.FromArgb(46, 255, 255, 255), 2)) g.DrawPath(pen, p);
-    }
-
-    static void Play(Graphics g, Brush brush, float cx, float cy, float u) {
-        g.FillPolygon(brush, new[] { new PointF(cx - u * .6f, cy - u * .8f), new PointF(cx - u * .6f, cy + u * .8f), new PointF(cx + u * .8f, cy) });
-    }
-
-    public static void Home(Bitmap b, string dir) {
-        using (var g = Start(b)) {
-            DrawPanel(g, 40, 40, 80, 1000, 40);
-            DrawPanel(g, 144, 40, 1216, 76, 38);
-            DrawPanel(g, 144, 632, 1216, 408, 32);
-            DrawPanel(g, 1384, 40, 496, 76, 38);
-            DrawPanel(g, 1384, 140, 496, 900, 32);
-
-            using (var a = Accent(52, 52, 56, 56)) g.FillEllipse(a, 52, 52, 56, 56);
-            Play(g, Brushes.White, 80, 80, 15);
-
-            using (var pen = new Pen(Color.FromArgb(0xD6, 0xE2, 0xF5), 4)) {
-                // Scan again: a circle with an arrowhead
-                g.DrawArc(pen, 66, 486, 28, 28, -20, 290);
-                g.FillPolygon(new SolidBrush(pen.Color), new[] { new PointF(99, 484), new PointF(99, 500), new PointF(84, 498) });
-                // Settings: a gear
-                g.DrawEllipse(pen, 71, 591, 18, 18);
-                for (int i = 0; i < 8; i++) {
-                    double t = i * Math.PI / 4;
-                    float c = (float)Math.Cos(t), s = (float)Math.Sin(t);
-                    g.DrawLine(pen, 80 + c * 10, 600 + s * 10, 80 + c * 17, 600 + s * 17);
-                }
+    // White line icons on a 40x40 grid. The app tints them.
+    public static void Icon(string kind) {
+        var b = new Bitmap(40, 40, PixelFormat.Format32bppArgb);
+        using (var g = Start(b)) using (var pen = new Pen(Color.White, 2.6f)) {
+            pen.LineJoin = LineJoin.Round; pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round;
+            if (kind == "home") {
+                g.FillPolygon(Brushes.White, new[] { new PointF(20, 5), new PointF(36, 20), new PointF(4, 20) });
+                g.FillRectangle(Brushes.White, 9, 19, 8, 16); g.FillRectangle(Brushes.White, 23, 19, 8, 16); g.FillRectangle(Brushes.White, 9, 18, 22, 7);
+            } else if (kind == "movies") {
+                g.DrawEllipse(pen, 5, 5, 30, 30); g.FillEllipse(Brushes.White, 17.5f, 17.5f, 5, 5);
+                for (int i = 0; i < 4; i++) { double t = Math.PI / 4 + i * Math.PI / 2; g.DrawEllipse(pen, 20 + (float)Math.Cos(t) * 9 - 3, 20 + (float)Math.Sin(t) * 9 - 3, 6, 6); }
+            } else if (kind == "tv") {
+                using (var p = Box(5, 11, 30, 21, 4)) g.DrawPath(pen, p);
+                g.DrawLine(pen, 13, 4, 20, 11); g.DrawLine(pen, 27, 4, 20, 11); g.DrawLine(pen, 12, 36, 28, 36);
+            } else if (kind == "library") {
+                foreach (int x in new[] { 6, 23 }) foreach (int y in new[] { 6, 23 }) using (var p = Box(x, y, 11, 11, 2)) g.DrawPath(pen, p);
+            } else if (kind == "settings") {
+                g.DrawEllipse(pen, 14.5f, 14.5f, 11, 11); g.DrawEllipse(pen, 8.5f, 8.5f, 23, 23);
+                using (var tooth = new Pen(Color.White, 5f)) for (int i = 0; i < 8; i++) { double t = i * Math.PI / 4; float c = (float)Math.Cos(t), s = (float)Math.Sin(t); g.DrawLine(tooth, 20 + c * 12, 20 + s * 12, 20 + c * 16.5f, 20 + s * 16.5f); }
+            } else if (kind == "play") {
+                g.FillPolygon(Brushes.White, new[] { new PointF(12, 8), new PointF(32, 20), new PointF(12, 32) });
+            } else if (kind == "info") {
+                g.DrawEllipse(pen, 6, 6, 28, 28); g.DrawLine(pen, 20, 19, 20, 27); g.FillEllipse(Brushes.White, 18, 11.5f, 4, 4);
+            } else if (kind == "restart") {
+                g.DrawArc(pen, 8, 8, 24, 24, -60, 300);
+                g.FillPolygon(Brushes.White, new[] { new PointF(11, 3), new PointF(13, 15), new PointF(22, 8) });
+            } else if (kind == "circle") {
+                using (var f = new SolidBrush(Color.FromArgb(120, 5, 6, 8))) g.FillEllipse(f, 2, 2, 36, 36);
+                g.DrawEllipse(pen, 2, 2, 36, 36);
+                g.FillPolygon(Brushes.White, new[] { new PointF(15, 12), new PointF(28, 20), new PointF(15, 28) });
             }
         }
-        Jpeg(b, Path.Combine(dir, "home.jpg"), 93);
-        Hero(b, 144, 140, 1216, 468, 32, Path.Combine(dir, "hero.png"));
+        Png(b, "icon_" + kind + ".png");
     }
 
-    // Lies over the hero picture: text area on the left, and the page itself outside the rounded corners.
-    static void Hero(Bitmap page, int left, int top, int w, int h, int r, string path) {
-        using (var b = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
-            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-                double t = Math.Max(0, Math.Min(1, (x - 384) / 480.0));
-                double a = 1 - t * t * (3 - 2 * t);
-                double low = Math.Max(0, (y - h * .65) / (h * .35));
-                a = Math.Max(a, low * low * .6);
-                b.SetPixel(x, y, Color.FromArgb((int)Math.Round(a * 255), Panel));
-            }
-            using (var g = Start(b)) using (var p = Round(1, 1, w - 2, h - 2, r - 1)) using (var pen = new Pen(Color.FromArgb(46, 255, 255, 255), 2)) g.DrawPath(pen, p);
-            Corners(b, r, (x, y) => page.GetPixel(left + x, top + y));
-            b.Save(path, ImageFormat.Png);
+    // The NOVA word mark, 118 units wide and 46 high, with a blue arc above it.
+    static void Logo(Graphics g, float x, float y, float s) {
+        using (var pen = new Pen(Color.White, 3.2f * s)) {
+            pen.LineJoin = LineJoin.Miter;
+            Func<float, float, PointF> at = (px, py) => new PointF(x + px * s, y + py * s);
+            g.DrawLines(pen, new[] { at(2, 46), at(2, 27), at(22, 45), at(22, 26) });
+            g.DrawEllipse(pen, x + 33 * s, y + 27.5f * s, 24 * s, 17 * s);
+            g.DrawLines(pen, new[] { at(63, 26), at(75, 45), at(87, 26) });
+            g.DrawLines(pen, new[] { at(91, 46), at(103, 27), at(115, 46) });
+        }
+        using (var brush = new LinearGradientBrush(new RectangleF(x - 2 * s, y, 92 * s, 24 * s), Color.FromArgb(0, 0, 168, 255), Color.FromArgb(255, 0, 168, 255), 0f)) {
+            var blend = new ColorBlend(3);
+            blend.Colors = new[] { Color.FromArgb(0, 0, 168, 255), Color.FromArgb(255, 60, 190, 255), Color.FromArgb(0, 0, 168, 255) };
+            blend.Positions = new[] { 0f, .55f, 1f };
+            brush.InterpolationColors = blend;
+            using (var pen = new Pen(brush, 2.6f * s)) g.DrawArc(pen, x + 2 * s, y + 5 * s, 84 * s, 40 * s, 190, 160);
         }
     }
 
-    // Paints the area outside the rounded corners, with a soft edge.
-    static void Corners(Bitmap b, int r, Func<int, int, Color> outside) {
-        int w = b.Width, h = b.Height;
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-            bool cornerX = x < r || x >= w - r, cornerY = y < r || y >= h - r;
-            if (!cornerX || !cornerY) continue;
-            double dx = x < r ? r - x - .5 : x + .5 - (w - r), dy = y < r ? r - y - .5 : y + .5 - (h - r);
-            double o = Math.Max(0, Math.Min(1, Math.Sqrt(dx * dx + dy * dy) - r + .5));
-            if (o <= 0) continue;
-            Color under = b.GetPixel(x, y), c = outside(x, y);
-            double ua = under.A / 255.0 * (1 - o), a = o + ua;
-            b.SetPixel(x, y, Color.FromArgb((int)Math.Round(a * 255),
-                (int)((c.R * o + under.R * ua) / a), (int)((c.G * o + under.G * ua) / a), (int)((c.B * o + under.B * ua) / a)));
-        }
+    public static void LogoFile() {
+        var b = new Bitmap(126, 54, PixelFormat.Format32bppArgb);
+        using (var g = Start(b)) Logo(g, 3, 3, 1);
+        Png(b, "logo.png");
     }
 
-    // Lies over a tile's picture. pictureHeight below h leaves a solid text area underneath.
-    public static void Tile(int w, int h, int r, int pictureHeight, string path) {
-        using (var b = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
-            if (pictureHeight < h)
-                for (int y = 0; y < h; y++) {
-                    double t = Math.Max(0, Math.Min(1, (y - pictureHeight + 70) / 68.0));
-                    for (int x = 0; x < w; x++) b.SetPixel(x, y, Color.FromArgb((int)(t * 255), Card));
-                }
-            Corners(b, r, (x, y) => Panel);
-            b.Save(path, ImageFormat.Png);
-        }
+    public static void Brand(int w, int h, double width, string name) {
+        var b = Paint(w, h, (x, y) => {
+            double dx = ((double)x / w - .5) * w / h, dy = (double)y / h - 1.15, a = .3 * Math.Exp(-(dx * dx * .5 + dy * dy) / .22);
+            return new double[] { Mix(5, 0, a), Mix(6, 110, a), Mix(8, 190, a), 1 };
+        });
+        float s = (float)(w * width / 118);
+        using (var g = Start(b)) Logo(g, w / 2f - 59 * s, h / 2f - 28 * s, s);
+        if (name.EndsWith(".png")) Png(b, name); else Jpeg(b, name, 93);
     }
 
-    public static void Ring(int w, int h, int r, int t, string path) {
-        using (var b = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
-            using (var g = Start(b)) using (var a = Accent(0, 0, w, h)) using (var pen = new Pen(a, t)) using (var p = Round(t / 2f, t / 2f, w - t, h - t, r - t / 2f)) g.DrawPath(pen, p);
-            b.Save(path, ImageFormat.Png);
-        }
+    public static void Chip() {
+        Png(Paint(156, 40, (x, y) => {
+            double d = Edge(x, y, 0, 0, 156, 40, 20), dot = Math.Sqrt(Math.Pow(x + .5 - 22, 2) + Math.Pow(y + .5 - 20, 2));
+            var body = Over(White, Clamp(1.5 - Math.Abs(d + 1)) * .1, new double[] { 17, 23, 34 }, Clamp(.5 - d) * .8);
+            return Over(Blue, Clamp(6.5 - dot), body, body[3]);
+        }), "chip.png");
     }
 
-    public static void Pill(int w, int h, string path) {
-        using (var b = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
-            using (var g = Start(b)) using (var a = Accent(0, 0, w, h)) using (var p = Round(0, 0, w, h, h / 2f)) g.FillPath(a, p);
-            b.Save(path, ImageFormat.Png);
-        }
-    }
-
-    public static void Menu(int w, int h, string path) {
-        using (var b = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
-            using (var g = Start(b)) {
-                using (var p = Round(0, 0, w, h, 32)) using (var f = new SolidBrush(Color.FromArgb(240, Panel))) g.FillPath(f, p);
-                using (var p = Round(1, 1, w - 2, h - 2, 31)) using (var pen = new Pen(Color.FromArgb(46, 255, 255, 255), 2)) g.DrawPath(pen, p);
-            }
-            b.Save(path, ImageFormat.Png);
-        }
-    }
-
-    public static void WhiteRing(int w, int h, string path) {
-        using (var b = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
-            using (var g = Start(b)) using (var pen = new Pen(Color.White, 4)) using (var p = Round(2, 2, w - 4, h - 4, h / 2f - 2)) g.DrawPath(pen, p);
-            b.Save(path, ImageFormat.Png);
-        }
-    }
-
-    public static void Brand(Bitmap b, double scale, string path) {
-        float u = (float)(b.Height * scale), cx = b.Width / 2f, cy = b.Height / 2f - u * .6f;
-        using (var g = Start(b)) {
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            using (var a = Accent(cx - u * 1.2f, cy - u * 1.2f, u * 2.4f, u * 2.4f)) g.FillEllipse(a, cx - u * 1.2f, cy - u * 1.2f, u * 2.4f, u * 2.4f);
-            Play(g, Brushes.White, cx, cy, u * .65f);
-            using (var f = new Font("Segoe UI Semibold", u * .55f, GraphicsUnit.Pixel)) using (var s = new StringFormat { Alignment = StringAlignment.Center })
-                g.DrawString("Home Cinema", f, Brushes.White, cx, cy + u * 1.45f, s);
-        }
-        if (path.EndsWith(".png")) b.Save(path, ImageFormat.Png); else Jpeg(b, path, 93);
+    public static void Menu(int w, int h) {
+        Png(Paint(w, h, (x, y) => {
+            double d = Edge(x, y, 0, 0, w, h, 28);
+            return Over(White, Clamp(1.5 - Math.Abs(d + 1)) * .1, new double[] { 10, 13, 18 }, Clamp(.5 - d) * .95);
+        }), "menu.png");
     }
 }
 '@
 
-$base = [double[]](5, 13, 30)
-$glows = [double[][]]@(
-    [double[]](0.12, 0.1, 0.55, 16, 66, 152),
-    [double[]](0.95, 0.15, 0.5, 8, 88, 142),
-    [double[]](0.6, 1.05, 0.5, 14, 52, 136)
+[Nova]::Dir = $out
+Get-ChildItem $out -File | Remove-Item
+
+[Nova]::Mask(208, 312, 14, 0, 'mask_poster.png')
+[Nova]::Mask(208, 312, 14, 0.85, 'mask_title.png')
+[Nova]::Mask(378, 200, 14, 0.92, 'mask_wide.png')
+[Nova]::Ring(208, 312, 14, 'ring_poster.png')
+[Nova]::Ring(378, 200, 14, 'ring_wide.png')
+[Nova]::Pill(240, 64, 'glass', 'button.png')
+[Nova]::Pill(240, 64, 'bright', 'button_focus.png')
+[Nova]::Pill(200, 66, 'current', 'nav_current.png')
+[Nova]::Pill(200, 66, 'nav', 'nav_focus.png')
+[Nova]::HeroFade(700, 320)
+[Nova]::DetailsFade(960, 540)
+[Nova]::Sidebar(250, 1080, 237)
+[Nova]::Menu(1260, 600)
+[Nova]::Chip()
+[Nova]::LogoFile()
+foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle') { [Nova]::Icon($kind) }
+
+# Sky and light colours for the stand-in landscapes
+$scenes = @(
+    @(@(34, 16, 10), @(232, 122, 46)), @(@(10, 22, 40), @(96, 156, 206)), @(@(30, 8, 14), @(196, 52, 50)),
+    @(@(8, 28, 32), @(70, 168, 160)), @(@(24, 18, 40), @(168, 120, 190)), @(@(26, 24, 22), @(206, 178, 140))
 )
-function New-Page([int]$Width, [int]$Height) { [Art]::Glow($Width, $Height, $base, $glows) }
-function Out([string]$Name) { Join-Path $out $Name }
-
-[Art]::Home((New-Page 1920 1080), $out)
-[Art]::Jpeg((New-Page 960 540), (Out 'plain.jpg'), 93)
-
-[Art]::Tile(210, 315, 20, 315, (Out 'tile_poster.png'))
-[Art]::Tile(368, 315, 20, 207, (Out 'tile_wide.png'))
-[Art]::Tile(120, 76, 12, 76, (Out 'tile_small.png'))
-[Art]::Ring(210, 315, 20, 6, (Out 'ring_poster.png'))
-[Art]::Ring(368, 315, 20, 6, (Out 'ring_wide.png'))
-[Art]::Ring(448, 96, 20, 5, (Out 'ring_recent.png'))
-[Art]::Ring(68, 68, 34, 5, (Out 'ring_round.png'))
-[Art]::Pill(220, 56, (Out 'tab_active.png'))
-[Art]::Menu(1260, 600, (Out 'menu.png'))
-[Art]::WhiteRing(220, 56, (Out 'tab_focus.png'))
-
-# Stand-ins for titles without a picture
-$stand = @(
-    @(20, 46, 104, 255, 110, 96), @(14, 50, 112, 60, 140, 250),
-    @(18, 72, 92, 60, 160, 190), @(30, 44, 76, 250, 170, 90)
-)
-for ($i = 0; $i -lt 4; $i++) {
-    $c = $stand[$i]
-    $image = [Art]::Glow(480, 320, [double[]]($c[0], $c[1], $c[2]), [double[][]]@(
-        [double[]](0.9, 0.05, 0.6, ($c[3] * 0.75), ($c[4] * 0.75), ($c[5] * 0.75)),
-        [double[]](0.1, 1.0, 0.6, 8, 18, 40)))
-    [Art]::Jpeg($image, (Out "art$($i + 1).jpg"), 90)
+for ($i = 0; $i -lt $scenes.Count; $i++) {
+    $sky = [double[]]$scenes[$i][0]; $glow = [double[]]$scenes[$i][1]
+    [Nova]::Scene($i + 1, 1280, 720, 0.68, $sky, $glow, "scene$($i + 1).jpg")
+    [Nova]::Scene($i + 1, 480, 360, 0.56, $sky, $glow, "scene$($i + 1)_small.jpg")
 }
 
-[Art]::Brand((New-Page 540 405), 0.17, (Out 'icon_fhd.png'))
-[Art]::Brand((New-Page 290 218), 0.17, (Out 'icon_hd.png'))
-[Art]::Brand((New-Page 1920 1080), 0.1, (Out 'splash_fhd.jpg'))
-[Art]::Brand((New-Page 1280 720), 0.1, (Out 'splash_hd.jpg'))
-[Art]::Brand((New-Page 720 480), 0.1, (Out 'splash_sd.jpg'))
+[Nova]::Brand(540, 405, 0.6, 'icon_fhd.png')
+[Nova]::Brand(290, 218, 0.6, 'icon_hd.png')
+[Nova]::Brand(1920, 1080, 0.26, 'splash_fhd.jpg')
+[Nova]::Brand(1280, 720, 0.26, 'splash_hd.jpg')
+[Nova]::Brand(720, 480, 0.3, 'splash_sd.jpg')
 Get-ChildItem $out | Select-Object Name, Length

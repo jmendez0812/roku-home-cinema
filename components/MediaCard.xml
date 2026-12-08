@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- One card: a poster, or a wide card with text. Started videos also show how much was watched. -->
+<component name="MediaCard" extends="Group">
+    <interface>
+        <function name="showItem" />
+        <function name="setFocused" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/rows.brs" />
+    <script type="text/brightscript" uri="MediaCard.brs" />
+    <children>
+        <Group id="body">
+            <Poster id="picture" loadDisplayMode="scaleToZoom" />
+            <!-- Rounds the corners by covering them in the page colour, and darkens the area behind text. -->
+            <Poster id="mask" />
+            <Label id="titleLabel" wrap="true" vertAlign="bottom" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont" />
+            <Label id="detailLabel" translation="[20, 156]" width="338" height="30" vertAlign="center" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
+            <Group id="started" visible="false">
+                <Poster translation="[18, 142]" width="40" height="40" uri="pkg:/images/icon_circle.png" />
+                <Rectangle translation="[72, 168]" width="216" height="6" color="0xFFFFFF33" />
+                <Rectangle id="bar" translation="[72, 168]" width="0" height="6" color="0x00A8FFFF" />
+                <Label id="percentLabel" translation="[292, 154]" width="70" height="34" horizAlign="right" vertAlign="center" color="0xFFFFFFFF" font="font:SmallestSystemFont" />
+            </Group>
+            <Poster id="ring" translation="[-18, -18]" visible="false" />
+        </Group>
+        <Animation id="grow" duration="0.1" easeFunction="outQuad">
+            <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[ [1.0, 1.0], [1.05, 1.05] ]" fieldToInterp="body.scale" />
+        </Animation>
+    </children>
+</component>

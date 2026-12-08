@@ -1,23 +1,41 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Holds every screen. Receives each remote press itself, except during playback and SSD tests,
+    and passes it to the screen that is open. No Roku list is involved, so none can swallow a press.
+-->
 <component name="HomeScene" extends="Scene">
     <script type="text/brightscript" uri="HomeScene.brs" />
     <children>
-        <Rectangle width="1920" height="1080" color="0x081226FF" />
-        <HomeView id="homeView" />
+        <Rectangle width="1920" height="1080" color="0x050608FF" />
+        <!-- Holds the remote's focus for all our own screens. Focusing the whole scene instead can leave a
+             closed player in charge. -->
+        <Group id="remote" />
+        <HomeView id="homeView" visible="false" />
+        <LibraryView id="libraryView" visible="false" />
+        <SettingsView id="settingsView" visible="false" />
+        <Sidebar id="sidebar" visible="false" />
+        <DetailsView id="detailsView" visible="false" />
+
+        <Group id="message">
+            <Poster translation="[897, 360]" width="126" height="54" uri="pkg:/images/logo.png" />
+            <Label id="messageTitle" translation="[160, 460]" width="1600" horizAlign="center" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+            <Label id="messageText" translation="[360, 540]" width="1200" horizAlign="center" wrap="true" lineSpacing="8" color="0x9CA3AFFF" font="font:MediumSystemFont" />
+        </Group>
+
         <PlayerView id="player" visible="false" />
         <TestScreen id="testScreen" visible="false" />
-        <Group id="notice" translation="[560, 960]" visible="false">
-            <Rectangle width="800" height="72" color="0x20365FFF" />
-            <Label
-                id="noticeText"
-                width="800"
-                height="72"
-                horizAlign="center"
-                vertAlign="center"
-                color="0xFFFFFFFF"
-                font="font:SmallSystemFont" />
+
+        <Group id="notice" translation="[610, 970]" visible="false">
+            <Rectangle width="700" height="66" color="0x111722FF" />
+            <Label id="noticeText" width="700" height="66" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" font="font:SmallSystemFont" />
         </Group>
+
+        <Animation id="fade" duration="0.15" easeFunction="outQuad">
+            <FloatFieldInterpolator id="fadePath" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="homeView.opacity" />
+        </Animation>
         <Timer id="noticeTimer" duration="3" />
+        <!-- Repeats an arrow that is held down -->
+        <Timer id="holdTimer" duration="0.3" />
         <ScanTask id="scanTask" />
         <StateTask id="stateTask" />
     </children>

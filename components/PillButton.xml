@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Every button: 240 x 64, with a glow that reaches 18 pixels further when highlighted. -->
+<component name="PillButton" extends="Group">
+    <interface>
+        <field id="text" type="string" onChange="onText" />
+        <!-- Part of a file name, such as "play" for icon_play.png -->
+        <field id="icon" type="string" onChange="onIcon" />
+        <field id="isFocused" type="boolean" value="false" onChange="onFocused" />
+    </interface>
+    <script type="text/brightscript" uri="PillButton.brs" />
+    <children>
+        <Poster id="pill" translation="[-18, -18]" width="276" height="100" uri="pkg:/images/button.png" />
+        <Poster id="symbol" width="32" height="32" />
+        <Label id="label" height="64" vertAlign="center" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+    </children>
+</component>

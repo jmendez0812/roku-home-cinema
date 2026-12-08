@@ -8,12 +8,12 @@
     <script type="text/brightscript" uri="TestScreen.brs" />
     <children>
         <Label translation="[120, 70]" text="SSD tests" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
-        <Label id="driveLabel" translation="[120, 140]" width="1680" color="0xFF9A8FFF" font="font:MediumSystemFont" />
-        <Label id="countLabel" translation="[120, 190]" width="1680" color="0xA9BAD6FF" font="font:SmallSystemFont" />
+        <Label id="driveLabel" translation="[120, 140]" width="1680" color="0x00A8FFFF" font="font:MediumSystemFont" />
+        <Label id="countLabel" translation="[120, 190]" width="1680" color="0x9CA3AFFF" font="font:SmallSystemFont" />
 
         <!-- Keeps moving during a scan. If it stutters, scanning is slowing the screen. -->
-        <Rectangle translation="[120, 244]" width="1680" height="4" color="0x20365FFF" />
-        <Rectangle id="pulse" translation="[120, 244]" width="160" height="4" color="0xFF9A8FFF" visible="false" />
+        <Rectangle translation="[120, 244]" width="1680" height="4" color="0x111722FF" />
+        <Rectangle id="pulse" translation="[120, 244]" width="160" height="4" color="0x00A8FFFF" visible="false" />
         <Animation id="pulseAnimation" duration="1.6" repeat="true" easeFunction="inOutQuad">
             <Vector2DFieldInterpolator
                 key="[0.0, 0.5, 1.0]"
@@ -27,8 +27,8 @@
             itemSize="[900, 58]"
             numRows="11"
             color="0xFFFFFFFF"
-            focusedColor="0x081226FF"
-            focusBitmapBlendColor="0xFF9A8FFF"
+            focusedColor="0x050608FF"
+            focusBitmapBlendColor="0x00A8FFFF"
             font="font:SmallSystemFont"
             focusedFont="font:SmallBoldSystemFont" />
 
@@ -44,9 +44,9 @@
             translation="[1100, 600]"
             width="700"
             wrap="true"
-            color="0xA9BAD6FF"
+            color="0x9CA3AFFF"
             font="font:SmallSystemFont" />
-        <Label id="displayLabel" translation="[120, 980]" width="1680" color="0xA9BAD6FF" font="font:SmallSystemFont" />
+        <Label id="displayLabel" translation="[120, 980]" width="1680" color="0x9CA3AFFF" font="font:SmallSystemFont" />
 
         <Timer id="timeout" duration="25" />
         <Video id="video" width="1920" height="1080" visible="false" />

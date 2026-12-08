@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The time, in the TV's own format. Ends 54 pixels from the right when placed at x = 1566. -->
+<component name="ClockLabel" extends="Group">
+    <script type="text/brightscript" uri="ClockLabel.brs" />
+    <children>
+        <Label id="time" width="300" horizAlign="right" color="0xFFFFFFFF" font="font:SmallSystemFont" />
+        <Timer id="tick" duration="10" repeat="true" />
+    </children>
+</component>
