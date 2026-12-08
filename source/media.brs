@@ -21,6 +21,14 @@ function FileExtension(name as string) as string
     return LCase(parts[parts.Count() - 1])
 end function
 
+' A .dll means an installed program. An .exe alone could just be a download beside some movies.
+function HasProgramFiles(names as object) as boolean
+    for each name in names
+        if FileExtension(name) = "dll" then return true
+    end for
+    return false
+end function
+
 ' Our own data, hidden folders and Windows system folders.
 function ShouldSkipFolder(name as string) as boolean
     first = Left(name, 1)

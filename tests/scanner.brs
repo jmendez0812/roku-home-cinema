@@ -57,7 +57,9 @@ function pretendDrive() as object
         many.Push("clip" + i.ToStr() + ".mp4")
     end for
     drive = {}
-    drive["ext1:/"] = ["Movies", "Family Videos", "Photos", "_TVApp", "$RECYCLE.BIN", "Locked", "notes.txt"]
+    drive["ext1:/"] = ["Movies", "Family Videos", "Photos", "_TVApp", "$RECYCLE.BIN", "Locked", "App", "notes.txt"]
+    drive["ext1:/App/"] = ["run.exe", "core.dll", "icon.png", "Icons"]
+    drive["ext1:/App/Icons/"] = ["big.png"]
     drive["ext1:/Movies/"] = ["Folder.Named.Like.A.mkv", "broken.mkv", "old.avi"]
     drive["ext1:/Movies/Folder.Named.Like.A.mkv/"] = ["Real Movie (2020).mkv", "Real Movie (2020).srt", "info.json"]
     drive["ext1:/Family Videos/"] = many

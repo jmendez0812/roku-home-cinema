@@ -6,9 +6,9 @@ sub init()
     m.noticeTimer = m.top.findNode("noticeTimer")
     scanTask = m.top.findNode("scanTask")
 
-    m.global.addFields({ pictureLoaded: false })
     m.noticeTimer.observeField("fire", "hideNotice")
     m.homeView.observeField("selected", "onSelected")
+    m.homeView.observeField("openSettings", "onOpenSettings")
 
     m.homeView.scanTask = scanTask
     m.testScreen.scanTask = scanTask
@@ -16,6 +16,10 @@ sub init()
     scanTask.control = "RUN"
 
     m.top.signalBeacon("AppLaunchComplete")
+end sub
+
+sub onOpenSettings()
+    showTests(true)
 end sub
 
 sub onSelected(event as object)

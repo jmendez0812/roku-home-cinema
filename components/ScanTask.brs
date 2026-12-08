@@ -75,12 +75,14 @@ function scanAll(fs as object, roots as object) as boolean
         sum = addTotals(sum, totals)
     end for
 
-    rows = BuildRows(videos, albums)
+    built = BuildRows(videos, albums)
+    rows = built.rows
     seconds = timer.TotalMilliseconds() / 1000
     ' Counts only. Names from the family's library are never logged.
     print "[HomeCinema] USB: scan done in "; seconds; "s "; FormatJson(sum)
     print "[HomeCinema] Home rows: "; rowSummary(rows)
     m.top.videos = pathList(videos)
+    m.top.recent = recentNode(built.recent)
     m.top.library = libraryNode(rows)
     m.top.status = { state: "done", volumes: roots, testRoot: testRoot, totals: sum, seconds: seconds }
     return true
@@ -121,23 +123,36 @@ end function
 function libraryNode(rows as object) as object
     root = CreateObject("roSGNode", "ContentNode")
     for each row in rows
-        rowNode = root.createChild("ContentNode")
-        rowNode.title = row.title
-        rowNode.addFields({ tileStyle: row.style })
-        for each item in row.items
-            node = rowNode.createChild("ContentNode")
-            node.title = item.title
-            node.description = item.description
-            ' Distinct names, because ContentNode has many built-in fields of its own.
-            node.addFields({
-                itemKind: item.kind, filePath: item.path, captionText: item.caption
-                releaseYear: item.year, qualityText: item.quality
-                posterPath: item.poster, backdropPath: item.backdrop
-            })
-        end for
+        section = root.createChild("ContentNode")
+        section.title = row.title
+        section.addFields({ tileStyle: row.style })
+        rowNode = section.createChild("ContentNode")
+        rowNode.title = row.title + "   " + row.items.Count().ToStr()
+        addItems(rowNode, row.items)
     end for
     return root
 end function
+
+function recentNode(items as object) as object
+    root = CreateObject("roSGNode", "ContentNode")
+    addItems(root, items)
+    return root
+end function
+
+sub addItems(parent as object, items as object)
+    for each item in items
+        node = parent.createChild("ContentNode")
+        node.title = item.title
+        node.description = item.description
+        ' Distinct names, because ContentNode has many built-in fields of its own.
+        node.addFields({
+            itemKind: item.kind, filePath: item.path, captionText: item.caption
+            releaseYear: item.year, qualityText: item.quality
+            posterPath: item.poster, backdropPath: item.backdrop
+            artNumber: ArtNumber(item.title)
+        })
+    end for
+end sub
 
 sub sinkOnFolder(folder as object)
     info = invalid

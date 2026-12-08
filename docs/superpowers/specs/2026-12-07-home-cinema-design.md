@@ -1,6 +1,6 @@
 # Home Cinema: design and milestone plan
 
-Status: approved 2026-12-07; milestones 1 and 2 tested on the TV. "Home Cinema" is a working name.
+Status: approved 2026-12-07; milestones 1 to 3 tested on the TV. "Home Cinema" is a working name.
 
 ## What this is
 
@@ -56,7 +56,9 @@ Videos are found anywhere on the drive. This layout is recommended, not required
 /_TVApp/subs/                             subtitles converted for the TV
 ```
 
-- Category comes from the top folder. Videos elsewhere appear under "Other Videos" until assigned.
+- Category comes from the top folder. Elsewhere, the file name decides: `S01E02` means TV Series; a release-style
+  name, `Title (Year)` or an MKV means Movies; anything else goes to Other until assigned.
+- Pictures inside installed programs (folders with `.dll` files, and everything below them) are not treated as photos.
 - `_TVApp`, hidden folders and Windows system folders are skipped.
 - `_TVApp` file names use short IDs without spaces, in case Roku's whitespace limit is real.
 - A video is identified by its relative path and size. The PC page can relink edits after a move.
@@ -67,7 +69,7 @@ Videos are found anywhere on the drive. This layout is recommended, not required
 |---|---|
 | Scan task | Finds USB volumes, walks folders, reads `library.json`, sends results in batches |
 | Library | Combines file names, `info.json`, `library.json` and TV edits into one list |
-| Home screen | Backdrop for the focused title, with poster rows below |
+| Home screen | Category tabs, a large card for the focused title, one row of tiles, recently added |
 | Details | Play, Resume, Start over, badges, audio and subtitle information |
 | Player | Full-screen playback, resume, scrubbing, audio and subtitle choice |
 | Photos | Album grid and slideshow |
@@ -83,22 +85,25 @@ silently. A temporary scan cache may use `cachefs:`, which Roku can clear at any
 
 ### Home screen
 
+Based on the owner's reference image, with speed put first.
+
 ```
-+--------------------------------------------------------------+
-|  HOME CINEMA                                    Admin        |
-|                                                              |
-|  Movie Title                          [ backdrop image ]     |
-|  2021   2h 14m   4K   HDR10                                  |
-|                                                              |
-|  Continue Watching                                           |
-|  [====--]  [==----]  [=====-]                                |
-|  Movies                                                      |
-|  [poster]  [poster]  [poster]  [poster]  [poster]            |
-+--------------------------------------------------------------+
++----+-------------------------------------------+-----------------+
+| >  | (Movies)  TV Series  Family  Photos  Other | 24 videos       |
+|    +-------------------------------------------+-----------------+
+|    | 2021  4K                                  | Recently Added  |
+|    | Movie Title              [ picture ]      | [pic] Title     |
+| () | Description                               | [pic] Title     |
+| *  +-------------------------------------------+ [pic] Title     |
+|    | Movies   14                               | [pic] Title     |
+|    | [poster] [poster] [poster] [poster] [...] | [pic] Title     |
++----+-------------------------------------------+-----------------+
 ```
 
-Rows: Continue Watching, Recently Added, Movies, Family Videos, Photos, Other Videos. Empty rows are hidden.
-Near-black background, off-white text, one amber accent for focus and progress.
+- Empty tabs are hidden. Continue Watching joins the right panel in milestone 4.
+- Deep blue and purple background, dark rounded panels, purple-to-coral accent for the active tab and focus.
+- No live blur, masks or shadows. Panels are part of one background picture, and rounded corners are small
+  overlays in the panel's colour. Only the open tab's tiles exist, and pictures load at display size.
 
 ### Admin on the PC
 
@@ -155,7 +160,7 @@ HDR information comes from the PC scan, or from tags in the file name if there w
 | HDR10 and HLG from USB | Both show the TV's HDR notice |
 | Display support reported by the TV | HDR10 and HLG yes; HDR10+ and Dolby Vision no |
 | File dates | `ctime` and `mtime` are returned, though undocumented |
-| File size | `size` overflows above 2 GB; undocumented `sizeex` is used when it is 64-bit (to be confirmed on the TV) |
+| File size | `size` overflows above 2 GB; undocumented `sizeex` is correct and is used instead |
 | Scan speed | 0.5 seconds for 63 folders |
 | Two of the owner's videos | Picture and sound work: HEVC with AC3, and HEVC with E-AC3 |
 
@@ -190,7 +195,7 @@ converting movies, and publishing to the Roku store.
 ## Choices made by Claude, open to change
 
 - One shared Continue Watching row
-- Near-black and amber theme
+- Guessing Movies and TV Series from file names outside the known folders
 - Videos count as finished at 95% and then leave Continue Watching
 - Playback position is saved every 30 seconds, and on pause and exit
 - Playback comes before the admin pages, so the app is useful sooner

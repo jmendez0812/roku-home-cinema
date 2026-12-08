@@ -11,7 +11,7 @@ function ScanDrive(fs as object, root as string, sink as object) as object
         folders: 0, videos: 0, photos: 0, subtitles: 0, unsupported: 0
         unreadable: 0, badSizes: 0, stopped: false
     }
-    pending = [{ path: root, depth: 0 }]
+    pending = [{ path: root, depth: 0, isProgram: false }]
 
     while pending.Count() > 0
         if sink.ShouldStop()
@@ -27,12 +27,16 @@ function ScanDrive(fs as object, root as string, sink as object) as object
             totals.unreadable = totals.unreadable + 1
         else
             found = { path: folder.path, videos: [], images: [], hasInfo: false }
+            ' Installed programs are full of icons that aren't family photos. Their videos still count.
+            isProgram = folder.isProgram or HasProgramFiles(names)
             for each name in names
                 kind = MediaKind(name)
                 if kind = "photo"
                     ' Not worth a disk lookup each: there may be tens of thousands.
-                    totals.photos = totals.photos + 1
-                    found.images.Push(name)
+                    if not isProgram
+                        totals.photos = totals.photos + 1
+                        found.images.Push(name)
+                    end if
                 else if kind = "subtitle"
                     totals.subtitles = totals.subtitles + 1
                 else if LCase(name) = "info.json"
@@ -44,7 +48,7 @@ function ScanDrive(fs as object, root as string, sink as object) as object
                         totals.unreadable = totals.unreadable + 1
                     else if info.type = "directory"
                         if folder.depth < maxDepth
-                            pending.Push({ path: folder.path + name + "/", depth: folder.depth + 1 })
+                            pending.Push({ path: folder.path + name + "/", depth: folder.depth + 1, isProgram: isProgram })
                         end if
                     else if kind = "video"
                         totals.videos = totals.videos + 1

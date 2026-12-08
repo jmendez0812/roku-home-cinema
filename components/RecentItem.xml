@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- One line in the Recently Added list: small picture, title and details. -->
+<component name="RecentItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+    </interface>
+    <script type="text/brightscript" uri="RecentItem.brs" />
+    <children>
+        <Poster
+            id="picture"
+            translation="[10, 10]"
+            width="120"
+            height="76"
+            loadWidth="120"
+            loadHeight="76"
+            loadDisplayMode="scaleToZoom" />
+        <Poster translation="[10, 10]" width="120" height="76" uri="pkg:/images/tile_small.png" />
+        <Label id="titleLabel" translation="[148, 10]" width="284" height="40" vertAlign="center" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont" />
+        <Label id="detailLabel" translation="[148, 48]" width="284" height="36" vertAlign="center" color="0xB5B0D0FF" font="font:SmallestSystemFont" />
+        <Poster id="ring" width="448" height="96" uri="pkg:/images/ring_recent.png" opacity="0" />
+    </children>
+</component>

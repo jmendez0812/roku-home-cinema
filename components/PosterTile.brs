@@ -1,9 +1,9 @@
 sub init()
-    m.card = m.top.findNode("card")
-    m.cardTitle = m.top.findNode("cardTitle")
     m.picture = m.top.findNode("picture")
-    m.strip = m.top.findNode("strip")
-    m.stripTitle = m.top.findNode("stripTitle")
+    m.cover = m.top.findNode("cover")
+    m.titleLabel = m.top.findNode("titleLabel")
+    m.captionLabel = m.top.findNode("captionLabel")
+    m.ring = m.top.findNode("ring")
     m.picture.observeField("loadStatus", "onPictureStatus")
 end sub
 
@@ -12,55 +12,76 @@ sub onSize()
     height = m.top.height
     if width <= 0 or height <= 0 then return
 
-    m.card.width = width
-    m.card.height = height
-    m.cardTitle.width = width - 36
-    m.cardTitle.height = height - 58
+    m.isWide = (width > height)
+    style = "poster"
+    pictureHeight = height
+    if m.isWide
+        style = "wide"
+        pictureHeight = 207
+        m.titleLabel.translation = [20, 214]
+        m.titleLabel.maxLines = 1
+        m.captionLabel.translation = [20, 260]
+    else
+        m.titleLabel.translation = [20, 28]
+        m.titleLabel.maxLines = 6
+    end if
+    m.titleLabel.width = width - 40
+    m.captionLabel.width = width - 40
+    m.captionLabel.visible = m.isWide
 
     m.picture.width = width
-    m.picture.height = height
-    m.strip.width = width
-    m.strip.translation = [0, height - 46]
-    m.stripTitle.width = width - 28
-    m.stripTitle.translation = [14, height - 46]
-    showPicture()
+    m.picture.height = pictureHeight
+    ' Shrinks while loading, so a full-size photo never fills the TV's memory.
+    m.picture.loadWidth = width
+    m.picture.loadHeight = pictureHeight
+    for each layer in [m.cover, m.ring]
+        layer.width = width
+        layer.height = height
+    end for
+    m.cover.uri = "pkg:/images/tile_" + style + ".png"
+    m.ring.uri = "pkg:/images/ring_" + style + ".png"
+    showItem()
 end sub
 
 sub onContent()
-    item = m.top.itemContent
-    if item = invalid then return
-    m.cardTitle.text = item.title
-    m.stripTitle.text = item.title
-    showPicture()
-    updateStrip()
+    showItem()
 end sub
 
 ' Tiles are reused while scrolling, and size and content can arrive in either order.
-sub showPicture()
+sub showItem()
     item = m.top.itemContent
-    if item = invalid or m.top.width <= 0 or m.top.height <= 0 then return
-    ' Shrinks while loading, so a full-size photo never fills the TV's memory.
-    m.picture.loadWidth = m.top.width
-    m.picture.loadHeight = m.top.height
-    m.picture.uri = item.posterPath
+    if item = invalid or m.isWide = invalid then return
+    m.titleLabel.text = item.title
+    m.captionLabel.text = item.captionText
+
+    art = "pkg:/images/art" + item.artNumber.ToStr() + ".jpg"
+    m.picture.loadingBitmapUri = art
+    m.picture.failedBitmapUri = art
+    m.hasPicture = (item.posterPath <> "")
+    if m.hasPicture
+        m.picture.uri = item.posterPath
+    else
+        m.picture.uri = art
+    end if
+    updateTitle()
 end sub
 
-sub onPictureStatus()
-    status = m.picture.loadStatus
-    updateStrip()
+' Movie posters already show their title, so ours is only for posters that are missing.
+sub updateTitle()
+    m.titleLabel.visible = (m.isWide or not m.hasPicture or m.picture.loadStatus <> "ready")
+end sub
 
-    ' Counts only: names from the family's library are never logged.
-    if status = "ready" and not m.global.pictureLoaded
-        m.global.pictureLoaded = true
-        print "[HomeCinema] TEST usb-pictures PASS"
-    else if status = "failed"
-        print "[HomeCinema] TEST usb-pictures one picture failed to load"
+sub onFocus()
+    if m.top.rowListHasFocus
+        m.ring.opacity = m.top.focusPercent
+    else
+        m.ring.opacity = 0
     end if
 end sub
 
-' Movie posters already show their title. Photos and family videos don't.
-sub updateStrip()
-    visible = (m.picture.loadStatus = "ready" and m.top.width > m.top.height)
-    m.strip.visible = visible
-    m.stripTitle.visible = visible
+sub onPictureStatus()
+    if m.isWide = invalid or m.hasPicture = invalid then return
+    updateTitle()
+    ' Names from the family's library are never logged.
+    if m.hasPicture and m.picture.loadStatus = "failed" then print "[HomeCinema] One picture failed to load"
 end sub

@@ -1,90 +1,117 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- The streaming-style home screen: a large backdrop with rows of tiles below. -->
+<!--
+    The home screen: category tabs, a large card for the focused title, one row of tiles,
+    and recently added videos on the right. Panels are part of home.jpg, drawn by
+    scripts/make-images.ps1, so positions here must match that script.
+-->
 <component name="HomeView" extends="Group">
     <interface>
         <field id="scanTask" type="node" onChange="onScanTask" />
         <!-- The chosen item's ContentNode -->
         <field id="selected" type="node" alwaysNotify="true" />
+        <field id="openSettings" type="boolean" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="HomeView.brs" />
     <children>
         <Group id="browse" visible="false">
-            <Poster
-                id="backdrop"
-                translation="[640, 0]"
-                width="1280"
-                height="720"
-                loadWidth="1280"
-                loadHeight="720"
-                loadDisplayMode="scaleToZoom"
-                opacity="0" />
-            <Poster translation="[640, 0]" width="1280" height="720" uri="pkg:/images/fade.png" />
-            <Animation id="backdropFade" duration="0.35" easeFunction="outQuad">
-                <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.75]" fieldToInterp="backdrop.opacity" />
-            </Animation>
+            <Poster width="1920" height="1080" uri="pkg:/images/home.jpg" />
 
-            <Label translation="[120, 60]" text="HOME CINEMA" color="0xF2A93BFF" font="font:SmallBoldSystemFont" />
+            <Poster id="railRing" width="68" height="68" uri="pkg:/images/ring_round.png" visible="false" />
+
+            <Group id="tabs" translation="[144, 40]">
+                <Poster id="tabActive" width="220" height="56" uri="pkg:/images/tab_active.png" />
+                <Poster id="tabFocus" width="220" height="56" uri="pkg:/images/tab_focus.png" visible="false" />
+                <Group id="tabLabels" />
+            </Group>
+
             <Label
-                id="scanLabel"
-                translation="[1200, 60]"
-                width="600"
-                horizAlign="right"
-                color="0xA8A49CFF"
-                font="font:SmallSystemFont" />
+                id="statusLabel"
+                translation="[1416, 40]"
+                width="432"
+                height="76"
+                horizAlign="center"
+                vertAlign="center"
+                color="0xD9D6ECFF"
+                font="font:SmallestSystemFont" />
 
+            <!-- Clipped, so any picture shape fills the card without being stretched. -->
+            <Group translation="[524, 140]" clippingRect="[0, 0, 836, 468]">
+                <Poster id="heroPicture" loadDisplayMode="limitSize" loadWidth="920" loadHeight="920" opacity="0" />
+            </Group>
+            <Poster translation="[144, 140]" width="1216" height="468" uri="pkg:/images/hero.png" />
+            <Animation id="heroFade" duration="0.25" easeFunction="outQuad">
+                <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="heroPicture.opacity" />
+            </Animation>
+            <Label
+                id="metaLabel"
+                translation="[192, 196]"
+                width="620"
+                color="0xFF9A8FFF"
+                font="font:SmallBoldSystemFont" />
             <Label
                 id="titleLabel"
-                translation="[120, 170]"
-                width="1000"
+                translation="[192, 246]"
+                width="620"
                 wrap="true"
                 maxLines="2"
-                color="0xF4F1EAFF"
+                color="0xFFFFFFFF"
                 font="font:ExtraLargeBoldSystemFont" />
-            <Label id="metaLabel" width="1000" color="0xF2A93BFF" font="font:MediumSystemFont" />
             <Label
                 id="descriptionLabel"
-                width="900"
+                width="560"
                 wrap="true"
-                maxLines="2"
-                color="0xC9C5BCFF"
+                maxLines="3"
+                color="0xC9C5DEFF"
                 font="font:SmallSystemFont" />
 
+            <Label id="rowLabel" translation="[176, 650]" width="1152" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
             <RowList
                 id="rows"
-                translation="[120, 530]"
+                translation="[176, 702]"
                 itemComponentName="PosterTile"
-                itemSize="[1800, 356]"
-                itemSpacing="[0, 36]"
-                numRows="2"
-                rowItemSpacing="[ [24, 0] ]"
-                showRowLabel="[true]"
-                rowLabelOffset="[ [0, 14] ]"
-                rowLabelColor="0xF4F1EAFF"
-                rowLabelFont="font:MediumBoldSystemFont"
-                vertFocusAnimationStyle="fixedFocus"
+                itemSize="[1152, 315]"
+                numRows="1"
+                rowItemSize="[ [210, 315] ]"
+                rowItemSpacing="[ [25, 0] ]"
+                showRowLabel="[false]"
+                showRowCounter="[false]"
+                vertFocusAnimationStyle="floatingFocus"
                 rowFocusAnimationStyle="floatingFocus"
-                drawFocusFeedbackOnTop="true"
-                focusBitmapBlendColor="0xF2A93BFF" />
+                drawFocusFeedback="false" />
+
+            <Label translation="[1416, 164]" width="432" text="Recently Added" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+            <MarkupList
+                id="recent"
+                translation="[1408, 220]"
+                itemComponentName="RecentItem"
+                itemSize="[448, 96]"
+                itemSpacing="[0, 4]"
+                numRows="8"
+                vertFocusAnimationStyle="floatingFocus"
+                drawFocusFeedback="false" />
         </Group>
 
         <Group id="message">
-            <Rectangle translation="[120, 420]" width="96" height="8" color="0xF2A93BFF" />
+            <Poster width="1920" height="1080" uri="pkg:/images/plain.jpg" />
             <Label
                 id="messageTitle"
-                translation="[120, 456]"
+                translation="[160, 440]"
                 width="1600"
-                color="0xF4F1EAFF"
+                horizAlign="center"
+                color="0xFFFFFFFF"
                 font="font:ExtraLargeBoldSystemFont" />
             <Label
                 id="messageText"
-                translation="[120, 550]"
+                translation="[260, 540]"
                 width="1400"
+                horizAlign="center"
                 wrap="true"
-                color="0xA8A49CFF"
+                color="0xC9C5DEFF"
                 font="font:MediumSystemFont" />
         </Group>
 
-        <!-- Waits until focus settles, so fast scrolling doesn't load every backdrop. -->
-        <Timer id="backdropDelay" duration="0.3" />
+        <!-- Both wait until focus settles, so moving quickly doesn't load every picture on the way. -->
+        <Timer id="heroDelay" duration="0.3" />
+        <Timer id="tabDelay" duration="0.2" />
     </children>
 </component>

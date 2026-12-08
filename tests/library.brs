@@ -46,7 +46,7 @@ sub Main()
         path: "ext1:/Family Videos/2023/Park/", images: [], videos: [{ name: "x.mp4", size: 1, added: 5 }]
     }, "ext1:/", invalid, 2027)
     atRoot = BuildFolder({ path: "ext1:/", images: ["z.jpg"], videos: [{ name: "Loose.mkv", size: 1, added: 0 }] }, "ext1:/", invalid, 2027)
-    check("root video", atRoot.videos[0].category, "other")
+    check("root video", atRoot.videos[0].category, "movies")
     check("root album", atRoot.album.title, "Photos on this drive")
 
     videos = []
@@ -54,18 +54,38 @@ sub Main()
     videos.Append(loose.videos)
     videos.Append(older.videos)
     videos.Append(trip.videos)
-    rows = BuildRows(videos, [trip.album])
+    spot = BuildFolder({
+        path: "ext1:/Files/Stuff/", images: []
+        videos: [
+            { name: "Show.Name.S01E10.1080p.mkv", size: 1, added: 0 }, { name: "Show Name - s1e2.mp4", size: 1, added: 0 }
+            { name: "Plain Film.mkv", size: 1, added: 0 }, { name: "Film.2011.720p.mp4", size: 1, added: 0 }
+            { name: "Christmas 2019.mp4", size: 1, added: 0 }, { name: "2024-01-02 10-00-00.mkv", size: 1, added: 0 }
+        ]
+    }, "ext1:/", invalid, 2027).videos
+    kinds = []
+    for each item in spot
+        kinds.Push(item.category)
+    end for
+    check("sorted by name outside folders", kinds.Join(","), "tv,tv,movies,movies,other,other")
+    check("show title", spot[0].title, "Show Name")
+    check("episode caption", spot[1].caption, "Season 1, Episode 2")
+    shows = BuildRows([spot[0], spot[1]], []).rows[0]
+    check("episodes in order", shows.items[0].caption, "Season 1, Episode 2")
+    check("family clip keeps its name", trip.videos[0].title, "clip1")
+
+    result = BuildRows(videos, [trip.album])
+    rows = result.rows
     titles = []
     for each row in rows
         titles.Push(row.title)
     end for
-    check("rows", titles.Join(","), "Recently Added,Movies,Family Videos,Photos")
-    check("newest first", rows[0].items[0].title, "Better Title")
-    check("undated left out", rows[0].items.Count(), 5)
-    check("movies A to Z", rows[1].items[2].title, "The Two")
-    check("newest folder first", rows[2].items[0].title, "clip1")
-    check("clips in order", rows[2].items[1].title, "clip2")
-    check("nothing found", BuildRows([], []).Count(), 0)
+    check("rows", titles.Join(","), "Movies,Family,Photos")
+    check("newest first", result.recent[0].title, "Better Title")
+    check("undated left out", result.recent.Count(), 5)
+    check("movies A to Z", rows[0].items[2].title, "The Two")
+    check("newest folder first", rows[1].items[0].title, "clip1")
+    check("clips in order", rows[1].items[1].title, "clip2")
+    check("nothing found", BuildRows([], []).rows.Count(), 0)
     print "FINISHED"
 end sub
 

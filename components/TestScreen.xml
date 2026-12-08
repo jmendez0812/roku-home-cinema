@@ -8,12 +8,12 @@
     <script type="text/brightscript" uri="TestScreen.brs" />
     <children>
         <Label translation="[120, 70]" text="SSD tests" color="0xF4F1EAFF" font="font:LargeBoldSystemFont" />
-        <Label id="driveLabel" translation="[120, 140]" width="1680" color="0xF2A93BFF" font="font:MediumSystemFont" />
+        <Label id="driveLabel" translation="[120, 140]" width="1680" color="0xFF9A8FFF" font="font:MediumSystemFont" />
         <Label id="countLabel" translation="[120, 190]" width="1680" color="0xA8A49CFF" font="font:SmallSystemFont" />
 
         <!-- Keeps moving during a scan. If it stutters, scanning is slowing the screen. -->
-        <Rectangle translation="[120, 244]" width="1680" height="4" color="0x2A2A2EFF" />
-        <Rectangle id="pulse" translation="[120, 244]" width="160" height="4" color="0xF2A93BFF" visible="false" />
+        <Rectangle translation="[120, 244]" width="1680" height="4" color="0x2E2A57FF" />
+        <Rectangle id="pulse" translation="[120, 244]" width="160" height="4" color="0xFF9A8FFF" visible="false" />
         <Animation id="pulseAnimation" duration="1.6" repeat="true" easeFunction="inOutQuad">
             <Vector2DFieldInterpolator
                 key="[0.0, 0.5, 1.0]"
@@ -27,8 +27,8 @@
             itemSize="[900, 58]"
             numRows="11"
             color="0xF4F1EAFF"
-            focusedColor="0x0B0B0DFF"
-            focusBitmapBlendColor="0xF2A93BFF"
+            focusedColor="0x0F0D22FF"
+            focusBitmapBlendColor="0xFF9A8FFF"
             font="font:SmallSystemFont"
             focusedFont="font:SmallBoldSystemFont" />
 

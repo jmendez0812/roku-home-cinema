@@ -4,7 +4,9 @@
     <interface>
         <!-- { state: "waiting" | "scanning" | "done", volumes, testRoot, totals, seconds } -->
         <field id="status" type="assocarray" alwaysNotify="true" />
-        <!-- Home screen rows as ContentNodes, set once per finished scan -->
+        <!-- Set just before library: one row of recently added videos, or none -->
+        <field id="recent" type="node" alwaysNotify="true" />
+        <!-- One child per tab, each holding a single row. Set once per finished scan. -->
         <field id="library" type="node" alwaysNotify="true" />
         <!-- Every video found, for the test screen: [{ path, size }] -->
         <field id="videos" type="array" alwaysNotify="true" />

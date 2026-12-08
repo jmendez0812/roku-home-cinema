@@ -51,11 +51,15 @@ port = 8085, connection type = Telnet. Close the log window first.
 2. Copy that `_TVApp` folder to the top level of the SSD, then eject the SSD and plug it into the TV.
 3. Run `.\deploy -Logs`, press * on the home screen, and work down the list.
 
-The log shows results and counts, never the names of your own files.
+Our own log messages never include the names of your files. Roku OS can add its own warnings that do, so check a
+log before sharing it.
 
 ## How the SSD is read
 
-- The top folder decides the row: `Movies`, `Family Videos` or `Photos`. Videos anywhere else appear under Other Videos.
+- The top folder decides the tab: `Movies`, `TV Series`, `Family Videos` or `Photos`.
+- Videos anywhere else are sorted by name: `S01E02` goes to TV Series; release-style names, `Title (Year)` and MKVs
+  go to Movies; the rest go to Other.
+- Pictures inside installed programs are ignored.
 - For a movie in its own folder, add `poster.jpg` (tall, such as 600x900) and `backdrop.jpg` (wide, such as 1920x1080).
   If several movies share a folder, name each picture after its movie: `Title (Year).jpg` and `Title (Year)-backdrop.jpg`.
 - An optional `info.json` beside a single movie can hold `{"title": "...", "year": 2020, "description": "..."}`.
