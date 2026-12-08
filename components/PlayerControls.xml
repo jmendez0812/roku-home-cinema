@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The bar at the bottom of a video. It only shows things: PlayerView handles the remote. -->
+<component name="PlayerControls" extends="Group">
+    <interface>
+        <field id="title" type="string" alias="playerTitle.text" />
+        <!-- showTimes({ position, duration, isChoosing, icon: "play" or "pause", status }), in whole seconds -->
+        <function name="showTimes" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/playback.brs" />
+    <script type="text/brightscript" uri="PlayerControls.brs" />
+    <children>
+        <Poster translation="[0, 640]" width="1920" height="440" uri="pkg:/images/player_fade.png" />
+        <Label id="playerTitle" translation="[120, 800]" width="1100" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Label translation="[1300, 806]" width="500" horizAlign="right" text="Down: audio and subtitles" color="0x9CA3AFFF" font="font:SmallSystemFont" />
+        <Label id="playerTarget" width="240" horizAlign="center" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Rectangle translation="[120, 924]" width="1680" height="6" color="0xFFFFFF33" />
+        <Rectangle id="playerBar" translation="[120, 924]" height="6" color="0x00A8FFFF" />
+        <Poster id="playerKnob" width="48" height="48" uri="pkg:/images/knob.png" />
+        <Poster id="playerIcon" translation="[116, 958]" width="40" height="40" />
+        <Label id="playerTime" translation="[172, 958]" width="300" height="40" vertAlign="center" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+        <Label id="playerStatus" translation="[660, 958]" width="600" height="40" horizAlign="center" vertAlign="center" color="0x9CA3AFFF" font="font:SmallSystemFont" />
+        <Label id="playerLeft" translation="[1500, 958]" width="300" height="40" horizAlign="right" vertAlign="center" color="0x9CA3AFFF" font="font:SmallBoldSystemFont" />
+    </children>
+</component>

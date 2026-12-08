@@ -39,6 +39,8 @@ Ultra minimal, cinematic, slightly futuristic. The artwork is the star. Blue mar
 | RowsView, MediaRow, MediaCard | Rows of cards. Only cards near the screen exist, and they are reused |
 | DetailsView | Full-screen backdrop, poster, facts, Play |
 | PillButton | Every button, with one focused look |
+| PlayerView | Playback, skipping and the remote during a video |
+| PlayerControls, TrackList | The playback bar, and a column of the audio and subtitles menu |
 | SettingsView | Scan again, SSD tests |
 
 Only one thing on screen is ever highlighted. Up and Down go to the nearest card above or below. Holding an arrow
@@ -54,7 +56,13 @@ repeats, but never jumps from the content into the sidebar.
 Stage 2 also gained previews, requested by the owner on 2026-12-07. The TV can't save a picture from a video, so the
 `pictures` command on the PC makes stills and clips. They are found by the same ID as saved progress.
 
+In stage 3 the bar has no buttons to move between: each action has its own button on the remote. Quick presses become
+one jump, because each jump makes the TV load again.
+
 ## Limits
+
+- The TV jumps to the nearest key frame before the chosen time, so it can land some seconds early.
+- The playback bar has no preview pictures yet. They would have to be made on the PC.
 
 - The TV loads one video at a time. A preview stops before anything else loads, and Continue Watching loads the real
   video instead of a preview.

@@ -103,6 +103,7 @@ sub Main()
     testPreviews(scene, tasks)
     testLists(scene, state)
     testSearch()
+    testPlayer(scene, state)
 
     ' Watching. Home rows started over, because progress changed while its banner was selected.
     press("down")
@@ -238,6 +239,130 @@ sub testPreviews(scene as object, tasks as object)
     check("no preview over the details", preview.visible, false)
     press("back")
     expectPress("back", "button Play")
+end sub
+
+' Starts and ends on the home screen's Play button.
+sub testPlayer(scene as object, state as object)
+    player = scene.findNode("player")
+    video = player.getChild(0)
+    controls = childById(player, "controls")
+    menu = childById(player, "menu")
+    time = childById(controls, "playerTime")
+    press("OK")
+    check("player has the remote", player.hasFocus(), true)
+    playerKey(player, "right")
+    check("no bar before it starts", controls.visible, false)
+    video.duration = 6000
+    video.state = "playing"
+    video.position = 1000
+    check("no bar while watching", controls.visible, false)
+
+    playerKey(player, "OK")
+    check("OK pauses", video.control, "pause")
+    video.state = "paused"
+    player.callFunc("onHideTimer")
+    check("bar stays while paused", controls.visible, true)
+    check("shows the time", time.text, "16:40")
+    check("shows the time left", childById(controls, "playerLeft").text, "-1:23:20")
+    playerKey(player, "play")
+    check("Play goes on", video.control, "resume")
+    video.state = "playing"
+    player.callFunc("onHideTimer")
+    check("bar goes away", controls.visible, false)
+
+    ' Quick presses become one jump
+    video.seek = 0
+    playerKey(player, "right")
+    playerKey(player, "right")
+    playerKey(player, "left")
+    check("no jump yet", video.seek, 0)
+    check("shows the place", time.text, "17:30")
+    player.callFunc("jump")
+    check("one jump", video.seek, 1050)
+    video.position = 1001
+    check("ignores the old place", time.text, "17:30")
+    video.state = "buffering"
+    check("shows loading", childById(controls, "playerStatus").text, "Loading")
+    player.callFunc("onHideTimer")
+    check("bar stays while loading", controls.visible, true)
+    video.state = "playing"
+    video.position = 1046
+    check("landed", time.text, "17:26")
+    check("loading is over", childById(controls, "playerStatus").text, "")
+
+    ' Holding pauses, and Back changes your mind
+    player.callFunc("onKeyEvent", "right", true)
+    player.callFunc("onRepeat")
+    check("holding pauses", video.control, "pause")
+    video.state = "paused"
+    player.callFunc("onKeyEvent", "right", false)
+    player.callFunc("onRepeat")
+    check("release stops it", time.text, "18:26")
+    playerKey(player, "back")
+    check("Back cancels the jump", video.seek, 1050)
+    check("and goes on", video.control, "resume")
+    check("without closing", player.visible, true)
+    video.state = "playing"
+    player.callFunc("onKeyEvent", "left", true)
+    player.callFunc("onRepeat")
+    video.state = "paused"
+    playerKey(player, "OK")
+    check("OK jumps at once", video.seek, 1026)
+    check("and plays", video.control, "resume")
+    video.state = "buffering"
+    video.state = "playing"
+
+    ' Audio and subtitles
+    video.availableAudioTracks = [{ Track: "1", Language: "eng", Name: "" }, { Track: "2", Language: "spa", Name: "" }]
+    video.currentAudioTrack = "1"
+    tracks = []
+    for i = 1 to 12
+        tracks.Push({ TrackName: "s" + i.ToStr(), Language: "eng", Description: "Number " + i.ToStr() })
+    end for
+    video.availableSubtitleTracks = tracks
+    video.globalCaptionMode = "Off"
+    playerKey(player, "down")
+    check("menu opens", menu.visible, true)
+    check("bar makes way", controls.visible, false)
+    playerKey(player, "down")
+    playerKey(player, "down")
+    playerKey(player, "OK")
+    check("audio chosen", video.audioTrack, "2")
+    check("menu closes", menu.visible, false)
+    playerKey(player, "down")
+    playerKey(player, "right")
+    player.callFunc("onKeyEvent", "down", true)
+    for i = 1 to 20
+        player.callFunc("onRepeat")
+    end for
+    check("holding in the menu doesn't pause", video.control, "resume")
+    playerKey(player, "OK")
+    check("last subtitles", video.subtitleTrack, "s12")
+    check("subtitles on", video.globalCaptionMode, "On")
+    video.currentSubtitleTrack = "s12"
+    playerKey(player, "up")
+    playerKey(player, "right")
+    subtitles = menu.getChild(2)
+    check("opens on the subtitles in use", subtitles.index, 12)
+    check("and shows them", subtitles.getChild(4).getChild(7).text, "English - Number 12")
+    playerKey(player, "back")
+    check("Back closes the menu", menu.visible, false)
+    check("but not the video", player.visible, true)
+
+    playerKey(player, "right")
+    player.callFunc("jump")
+    playerKey(player, "back")
+    check("then Back closes it", player.visible, false)
+    check("saves where the jump was going", state.save.position, 1056)
+    check("bar is gone", controls.visible, false)
+    video.state = "stopped"
+    video.duration = 0
+    expect("after the video", "button Play")
+end sub
+
+sub playerKey(player as object, key as string)
+    player.callFunc("onKeyEvent", key, true)
+    player.callFunc("onKeyEvent", key, false)
 end sub
 
 sub testLists(scene as object, state as object)

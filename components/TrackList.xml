@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- One column of the audio and subtitles menu. Shows 8 names at a time. -->
+<component name="TrackList" extends="Group">
+    <interface>
+        <field id="heading" type="string" onChange="onHeading" />
+        <field id="index" type="integer" value="0" />
+        <field id="isActive" type="boolean" value="false" onChange="draw" />
+        <!-- setNames(names, the one in use or -1) -->
+        <function name="setNames" />
+        <function name="moveBy" />
+    </interface>
+    <script type="text/brightscript" uri="TrackList.brs" />
+    <children>
+        <Label color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Label translation="[300, 8]" width="230" horizAlign="right" color="0x9CA3AFFF" font="font:SmallSystemFont" />
+        <Poster width="586" height="92" uri="pkg:/images/track_focus.png" />
+        <Poster width="32" height="32" uri="pkg:/images/icon_check.png" blendColor="0x5CC8FFFF" />
+        <Group translation="[64, 74]" />
+    </children>
+</component>

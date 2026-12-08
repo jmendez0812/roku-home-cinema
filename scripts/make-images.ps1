@@ -225,6 +225,10 @@ public static class Artwork {
                 using (var tooth = new Pen(Color.White, 5f)) for (int i = 0; i < 8; i++) { double t = i * Math.PI / 4; float c = (float)Math.Cos(t), s = (float)Math.Sin(t); g.DrawLine(tooth, 20 + c * 12, 20 + s * 12, 20 + c * 16.5f, 20 + s * 16.5f); }
             } else if (kind == "play") {
                 g.FillPolygon(Brushes.White, new[] { new PointF(12, 8), new PointF(32, 20), new PointF(12, 32) });
+            } else if (kind == "pause") {
+                g.FillRectangle(Brushes.White, 11, 8, 6, 24); g.FillRectangle(Brushes.White, 23, 8, 6, 24);
+            } else if (kind == "check") {
+                using (var thick = new Pen(Color.White, 4f)) g.DrawLines(thick, new[] { new PointF(8, 21), new PointF(17, 30), new PointF(33, 11) });
             } else if (kind == "info") {
                 g.DrawEllipse(pen, 6, 6, 28, 28); g.DrawLine(pen, 20, 19, 20, 27); g.FillEllipse(Brushes.White, 18, 11.5f, 4, 4);
             } else if (kind == "restart") {
@@ -309,6 +313,18 @@ public static class Artwork {
         }), "preview.png");
     }
 
+    // Shade behind the playback bar. Drawn at half size.
+    public static void PlayerFade(int w, int h) {
+        Png(Paint(w, h, (x, y) => new double[] { 5, 6, 8, .92 * Smooth((double)y / h * 1.25) }), "player_fade.png");
+    }
+
+    public static void Knob() {
+        Png(Paint(48, 48, (x, y) => {
+            double d = Math.Sqrt(Math.Pow(x - 23.5, 2) + Math.Pow(y - 23.5, 2)) - 10;
+            return Over(White, Clamp(.5 - d), Blue, d > 0 ? .7 * Math.Exp(-d * d / 40) * Clamp((13 - d) / 4) : 0);
+        }), "knob.png");
+    }
+
     public static void Menu(int w, int h) {
         Png(Paint(w, h, (x, y) => {
             double d = Edge(x, y, 0, 0, w, h, 28);
@@ -337,10 +353,13 @@ Get-ChildItem $out -File | Remove-Item
 [Artwork]::DetailsFade(960, 540)
 [Artwork]::Sidebar(250, 1080, 237)
 [Artwork]::Menu(1260, 600)
+[Artwork]::Pill(550, 56, 'nav', 'track_focus.png')
+[Artwork]::PlayerFade(960, 220)
+[Artwork]::Knob()
 [Artwork]::Preview(528, 392)
 [Artwork]::Chip()
 [Artwork]::LogoFile()
-foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle', 'search', 'sort', 'filter') { [Artwork]::Icon($kind) }
+foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle', 'search', 'sort', 'filter', 'pause', 'check') { [Artwork]::Icon($kind) }
 
 # Sky and light colours for the stand-in landscapes
 $scenes = @(

@@ -13,8 +13,7 @@ const stubs = {
   FloatFieldInterpolator: ['key:floatarray', 'keyValue:floatarray', 'fieldToInterp:string'],
   Vector2DFieldInterpolator: ['key:floatarray', 'keyValue:array', 'fieldToInterp:string'],
   Task: ['control:string', 'functionName:string'],
-  Video: ['control:string', 'state:string', 'position:float', 'duration:float', 'seek:float', 'content:node', 'notificationInterval:float', 'bufferingStatus:assocarray', 'width:float', 'height:float', 'mute:boolean', 'enableUI:boolean', 'enableTrickPlay:boolean', 'suppressCaptions:boolean'],
-  RadioButtonList: ['itemSelected:integer', 'checkedItem:integer', 'content:node'],
+  Video: ['control:string', 'state:string', 'position:float', 'duration:float', 'seek:float', 'content:node', 'notificationInterval:float', 'bufferingStatus:assocarray', 'width:float', 'height:float', 'mute:boolean', 'enableUI:boolean', 'enableTrickPlay:boolean', 'suppressCaptions:boolean', 'availableAudioTracks:array', 'currentAudioTrack:string', 'audioTrack:string', 'availableSubtitleTracks:array', 'currentSubtitleTrack:string', 'subtitleTrack:string', 'globalCaptionMode:string'],
   LabelList: ['itemSelected:integer', 'itemFocused:integer', 'content:node', 'jumpToItem:integer'],
 };
 
@@ -39,7 +38,7 @@ test('remote control on the real screens', () => {
   writeFileSync(scene, readFileSync(scene, 'utf8').replace('extends="Scene">', 'extends="Scene"><interface><function name="onKeyEvent" /><function name="onHold" /><function name="prepareVideo" /><function name="onRest" /><function name="releaseVideos" /></interface>'));
 
   const player = `${root}/components/PlayerView.xml`;
-  writeFileSync(player, readFileSync(player, 'utf8').replace('</interface>', '<function name="onKeyEvent" /></interface>'));
+  writeFileSync(player, readFileSync(player, 'utf8').replace('</interface>', '<function name="onKeyEvent" /><function name="jump" /><function name="onRepeat" /><function name="onHideTimer" /></interface>'));
   const code = `${root}/components/HomeScene.brs`;
   writeFileSync(code, readFileSync(code, 'utf8').replace('m.top.signalBeacon("AppLaunchComplete")', ''));
 

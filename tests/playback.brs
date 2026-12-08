@@ -38,6 +38,19 @@ sub Main()
     check("track not repeated", TrackLabel("eng", "English (SDH)", 1), "English (SDH)")
     check("unknown track", TrackLabel("und", invalid, 3), "Track 3")
     check("missing language", TrackLabel(invalid, "Director", 3), "Director")
+
+    check("clock", ClockText(4205), "1:10:05")
+    check("short clock", ClockText(65), "1:05")
+    check("clock never negative", ClockText(-3), "0:00")
+    check("right", SkipStep("right", 0), 30)
+    check("left", SkipStep("left", 5), -10)
+    check("held left speeds up", SkipStep("left", 31), -120)
+    check("fast forward starts faster", SkipStep("fastforward", 6), 60)
+    check("other buttons don't skip", SkipStep("OK", 0), 0)
+    check("not before the start", SkipTarget(4, -10, 100), 0)
+    check("not past the end", SkipTarget(80, 30, 100), 90)
+    check("near the end, forward stays", SkipTarget(95, 30, 100), 95)
+    check("unknown length", SkipTarget(80, 30, 0), 110)
     print "FINISHED"
 end sub
 

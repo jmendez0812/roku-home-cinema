@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Full-screen playback. Roku's own player handles pausing, scrubbing and preview pictures. -->
+<!-- Full-screen playback with our own bar, skipping, and audio and subtitles menu. -->
 <component name="PlayerView" extends="Group">
     <interface>
         <!-- { item: ContentNode, startAt: seconds } -->
@@ -13,9 +13,10 @@
     <script type="text/brightscript" uri="pkg:/source/media.brs" />
     <script type="text/brightscript" uri="pkg:/source/library.brs" />
     <script type="text/brightscript" uri="pkg:/source/tracks.brs" />
+    <script type="text/brightscript" uri="pkg:/source/playback.brs" />
     <script type="text/brightscript" uri="PlayerView.brs" />
     <children>
-        <Video id="video" width="1920" height="1080" notificationInterval="1" visible="false" />
+        <Video id="video" width="1920" height="1080" notificationInterval="1" enableUI="false" visible="false" />
 
         <!-- Covers the picture until the right place in the video is on screen. -->
         <Group id="loading" visible="false">
@@ -39,36 +40,21 @@
                 font="font:MediumSystemFont" />
         </Group>
 
+        <PlayerControls id="controls" visible="false" />
+
         <Group id="menu" translation="[330, 420]" visible="false">
             <Poster width="1260" height="600" uri="pkg:/images/menu.png" />
-            <Label translation="[50, 36]" text="Audio" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
-            <Label translation="[660, 36]" text="Subtitles" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
-            <RadioButtonList
-                id="audioList"
-                translation="[50, 110]"
-                itemSize="[550, 56]"
-                numRows="8"
-                vertFocusAnimationStyle="floatingFocus"
-                color="0x9CA3AFFF"
-                focusedColor="0xFFFFFFFF"
-                focusBitmapBlendColor="0x0077C2FF"
-                focusFootprintBlendColor="0x00000000"
-                font="font:SmallSystemFont"
-                focusedFont="font:SmallBoldSystemFont" />
-            <RadioButtonList
-                id="subtitleList"
-                translation="[660, 110]"
-                itemSize="[550, 56]"
-                numRows="8"
-                vertFocusAnimationStyle="floatingFocus"
-                color="0x9CA3AFFF"
-                focusedColor="0xFFFFFFFF"
-                focusBitmapBlendColor="0x0077C2FF"
-                focusFootprintBlendColor="0x00000000"
-                font="font:SmallSystemFont"
-                focusedFont="font:SmallBoldSystemFont" />
+            <TrackList id="audioList" translation="[50, 36]" heading="Audio" />
+            <TrackList id="subtitleList" translation="[660, 36]" heading="Subtitles" />
         </Group>
 
         <Timer id="settleTimer" duration="10" />
+        <Timer id="hideTimer" duration="3" />
+        <!-- Presses in quick succession become one jump -->
+        <Timer id="jumpTimer" duration="0.6" />
+        <!-- In case the TV never reports that a jump has landed -->
+        <Timer id="landTimer" duration="10" />
+        <!-- Repeats an arrow that is held down -->
+        <Timer id="repeatTimer" duration="0.4" />
     </children>
 </component>

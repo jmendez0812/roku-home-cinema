@@ -4,7 +4,7 @@ A private Roku app that plays movies, family videos and photos from an SSD plugg
 It is sideloaded for one family and makes no network calls.
 
 Status: milestones 1 to 4 of 9 are done, and the [redesign](docs/superpowers/specs/2026-12-08-nova-redesign.md) is at
-stage 2 of 4. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
+stage 3 of 4. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
 
 ## First-time setup
 
@@ -104,9 +104,11 @@ the video. They belong to a video's place and name, so moving, renaming or repla
 | Search keyboard | Instant Replay | Delete a letter |
 | Home screen | Back | Go to the top, then the sidebar, then close the app |
 | Other screens | Back | Go back |
-| Video | Play, Left, Right, Rewind, Fast Forward | Roku's normal playback controls |
-| Video | Down | Audio and subtitles |
-| Video | Back | Save your place and return |
+| Video | OK or Play | Pause or continue. While choosing a place, go there at once |
+| Video | Left or Instant Replay, Right | Back 10 seconds, forward 30. Presses add up. Hold to go faster |
+| Video | Rewind, Fast Forward | Back or forward a minute. Hold to go faster |
+| Video | Down or Up | Audio and subtitles |
+| Video | Back | Save your place and return. While choosing a place, stay where you were |
 
 Your place in each video is saved on the TV, never on the SSD. Uninstalling the app erases it.
 

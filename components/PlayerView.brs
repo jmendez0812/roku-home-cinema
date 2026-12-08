@@ -6,8 +6,11 @@ sub init()
     m.menu = m.top.findNode("menu")
     m.audioList = m.top.findNode("audioList")
     m.subtitleList = m.top.findNode("subtitleList")
-    m.settleTimer = m.top.findNode("settleTimer")
+    for each id in ["controls", "settleTimer", "hideTimer", "jumpTimer", "landTimer", "repeatTimer"]
+        m[id] = m.top.findNode(id)
+    end for
     m.isActive = false
+    resetControls()
     ' { path, startAt, isReady } while a video loads ahead of time
     m.prepared = invalid
 
@@ -15,8 +18,10 @@ sub init()
     m.video.observeField("state", "onState")
     m.video.observeField("position", "onPosition")
     m.settleTimer.observeField("fire", "onSettleTimeout")
-    m.audioList.observeField("itemSelected", "onAudioSelected")
-    m.subtitleList.observeField("itemSelected", "onSubtitleSelected")
+    m.hideTimer.observeField("fire", "onHideTimer")
+    m.jumpTimer.observeField("fire", "jump")
+    m.landTimer.observeField("fire", "land")
+    m.repeatTimer.observeField("fire", "onRepeat")
 end sub
 
 ' ---- Loading ahead ----
@@ -85,13 +90,16 @@ sub onRequest()
     m.lastPosition = 0
     m.savedPosition = m.startAt
     m.duration = 0
+    resetControls()
     m.clock = CreateObject("roTimespan")
     m.isActive = true
 
     m.loadingTitle.text = m.item.title
     m.loadingText.text = "Starting. During the video, press Down for audio and subtitles."
     m.loading.visible = true
-    m.menu.visible = false
+    m.controls.title = m.item.title
+    ' Not the video, which could keep some presses for itself
+    m.top.setFocus(true)
     if m.isPrepared
         showVideo()
     else
@@ -110,7 +118,6 @@ end function
 
 sub showVideo()
     m.video.visible = true
-    m.video.setFocus(true)
     m.video.control = "play"
 end sub
 
@@ -142,6 +149,17 @@ sub onState()
     else if state = "error"
         onPlaybackError()
     end if
+
+    if not m.isActive or m.loading.visible then return
+    if state = "buffering"
+        m.hasBuffered = true
+        showControls()
+    else if state = "paused"
+        showControls()
+    else if state = "playing"
+        if m.hasBuffered then land()
+        if m.controls.visible then showControls()
+    end if
 end sub
 
 sub onPosition()
@@ -159,9 +177,15 @@ sub onPosition()
         end if
         settle()
     end if
+    if m.isJumping
+        ' Until the jump lands, the TV may still report the old place.
+        if position < m.lastPosition - 12 or position > m.lastPosition + 5 then return
+        land()
+    end if
     m.lastPosition = position
     if m.video.duration > 0 then m.duration = Int(m.video.duration)
     if Abs(position - m.savedPosition) >= 30 then saveProgress()
+    if m.controls.visible then drawControls()
 end sub
 
 sub settle()
@@ -209,7 +233,7 @@ end sub
 
 sub stopVideo()
     m.settleTimer.control = "stop"
-    m.menu.visible = false
+    resetControls()
     m.video.control = "stop"
     m.video.visible = false
     m.video.content = invalid
@@ -222,66 +246,193 @@ sub closePlayer()
     m.top.closed = true
 end sub
 
+' ---- The bar, pausing and skipping ----
+
+sub resetControls()
+    for each timer in [m.hideTimer, m.jumpTimer, m.landTimer, m.repeatTimer]
+        timer.control = "stop"
+    end for
+    m.controls.visible = false
+    m.menu.visible = false
+    ' Where the presses so far would go, or -1
+    m.target = -1
+    ' True from a jump until the picture is there. lastPosition is then the place it is going to.
+    m.isJumping = false
+    m.hasBuffered = false
+    m.isPausedForSkip = false
+    m.heldKey = ""
+    m.repeats = 0
+end sub
+
+sub showControls()
+    drawControls()
+    ' The menu covers the same part of the screen.
+    m.controls.visible = not m.menu.visible
+    m.hideTimer.control = "stop"
+    m.hideTimer.control = "start"
+end sub
+
+sub drawControls()
+    now = { position: m.lastPosition, duration: videoLength(), isChoosing: (m.target >= 0), icon: "play", status: "" }
+    if m.target >= 0 then now.position = m.target
+    if m.video.state = "paused" then now.icon = "pause"
+    if m.target < 0 and (m.isJumping or m.video.state = "buffering") then now.status = "Loading"
+    m.controls.callFunc("showTimes", now)
+end sub
+
+' The bar stays while paused, loading or choosing a place.
+sub onHideTimer()
+    if m.target < 0 and not m.isJumping and m.video.state = "playing"
+        m.controls.visible = false
+    else
+        m.hideTimer.control = "start"
+    end if
+end sub
+
+function videoLength() as integer
+    if m.video.duration > 0 then return Int(m.video.duration)
+    return m.item.lengthSeconds
+end function
+
+sub togglePause()
+    if m.video.state = "paused"
+        m.video.control = "resume"
+    else
+        m.video.control = "pause"
+    end if
+    showControls()
+end sub
+
+sub startHold(key as string)
+    m.heldKey = key
+    m.repeats = 0
+    m.repeatTimer.duration = 0.4
+    m.repeatTimer.control = "start"
+    useHeldKey()
+end sub
+
+sub onRepeat()
+    if m.heldKey = "" then return
+    ' Holding can take a while, so the video waits. A few quick presses don't need that.
+    if not m.menu.visible and m.repeats = 0 and m.video.state = "playing"
+        m.isPausedForSkip = true
+        m.video.control = "pause"
+    end if
+    m.repeats = m.repeats + 1
+    useHeldKey()
+    m.repeatTimer.duration = 0.1
+    m.repeatTimer.control = "start"
+end sub
+
+sub stopHold()
+    m.heldKey = ""
+    m.repeatTimer.control = "stop"
+end sub
+
+sub useHeldKey()
+    if m.menu.visible
+        change = 1
+        if m.heldKey = "up" then change = -1
+        activeList().callFunc("moveBy", change)
+        return
+    end if
+    if m.target < 0 then m.target = m.lastPosition
+    m.target = SkipTarget(m.target, SkipStep(m.heldKey, m.repeats), videoLength())
+    m.jumpTimer.control = "stop"
+    m.jumpTimer.control = "start"
+    showControls()
+end sub
+
+sub jump()
+    if m.target < 0 then return
+    stopHold()
+    m.jumpTimer.control = "stop"
+    settle()
+    m.lastPosition = m.target
+    m.target = -1
+    m.isJumping = true
+    m.hasBuffered = false
+    m.jumpClock = CreateObject("roTimespan")
+    m.landTimer.control = "stop"
+    m.landTimer.control = "start"
+    m.video.seek = m.lastPosition
+    if m.isPausedForSkip or m.video.state = "paused" then m.video.control = "resume"
+    m.isPausedForSkip = false
+    showControls()
+end sub
+
+sub land()
+    if not m.isJumping then return
+    m.isJumping = false
+    m.landTimer.control = "stop"
+    print "[HomeCinema] Player: jump took "; m.jumpClock.TotalMilliseconds() / 1000; "s"
+end sub
+
+sub cancelSkip()
+    stopHold()
+    m.jumpTimer.control = "stop"
+    m.target = -1
+    if m.isPausedForSkip then m.video.control = "resume"
+    m.isPausedForSkip = false
+    showControls()
+end sub
+
 ' ---- Audio and subtitles ----
 
 sub openMenu()
     m.audioTracks = listOrEmpty(m.video.availableAudioTracks)
-    labels = []
+    names = []
     checked = -1
     for i = 0 to m.audioTracks.Count() - 1
         track = m.audioTracks[i]
-        labels.Push(TrackLabel(track.Language, track.Name, i + 1))
+        names.Push(TrackLabel(track.Language, track.Name, i + 1))
         if track.Track = m.video.currentAudioTrack then checked = i
     end for
-    if labels.Count() = 0 then labels.Push("Standard")
-    fillList(m.audioList, labels, checked)
+    if names.Count() = 0
+        names.Push("Standard")
+        checked = 0
+    end if
+    m.audioList.callFunc("setNames", names, checked)
 
     m.subtitleTracks = listOrEmpty(m.video.availableSubtitleTracks)
-    labels = ["Off"]
+    names = ["Off"]
     checked = 0
     isOn = (LCase(m.video.globalCaptionMode) = "on")
     for i = 0 to m.subtitleTracks.Count() - 1
         track = m.subtitleTracks[i]
-        labels.Push(TrackLabel(track.Language, track.Description, i + 1))
+        names.Push(TrackLabel(track.Language, track.Description, i + 1))
         if isOn and track.TrackName = m.video.currentSubtitleTrack then checked = i + 1
     end for
-    fillList(m.subtitleList, labels, checked)
+    m.subtitleList.callFunc("setNames", names, checked)
 
+    m.controls.visible = false
     m.menu.visible = true
-    if m.audioTracks.Count() > 1
-        m.audioList.setFocus(true)
-    else
-        m.subtitleList.setFocus(true)
-    end if
+    chooseList(m.audioTracks.Count() > 1)
 end sub
 
-sub fillList(list as object, labels as object, checked as integer)
-    content = CreateObject("roSGNode", "ContentNode")
-    for each label in labels
-        content.createChild("ContentNode").title = label
-    end for
-    list.content = content
-    list.checkedItem = checked
-    if checked > 0 then list.jumpToItem = checked
+sub chooseList(isAudio as boolean)
+    m.audioList.isActive = isAudio
+    m.subtitleList.isActive = not isAudio
 end sub
+
+function activeList() as object
+    if m.audioList.isActive then return m.audioList
+    return m.subtitleList
+end function
 
 sub closeMenu()
     m.menu.visible = false
-    m.video.setFocus(true)
+    if m.video.state <> "playing" then showControls()
 end sub
 
-sub onAudioSelected()
-    index = m.audioList.itemSelected
-    if index >= 0 and index < m.audioTracks.Count() then m.video.audioTrack = m.audioTracks[index].Track
-    closeMenu()
-end sub
-
-sub onSubtitleSelected()
-    index = m.subtitleList.itemSelected
-    ' Roku has one caption setting for the whole TV, so this also applies to other apps.
-    if index = 0
+sub useTrack()
+    index = activeList().index
+    if m.audioList.isActive
+        if index < m.audioTracks.Count() then m.video.audioTrack = m.audioTracks[index].Track
+    else if index = 0
+        ' Roku has one caption setting for the whole TV, so this also applies to other apps.
         m.video.globalCaptionMode = "Off"
-    else if index > 0 and index <= m.subtitleTracks.Count()
+    else
         m.video.subtitleTrack = m.subtitleTracks[index - 1].TrackName
         m.video.globalCaptionMode = "On"
     end if
@@ -293,26 +444,49 @@ function listOrEmpty(value as dynamic) as object
     return value
 end function
 
+' ---- Remote ----
+
 function onKeyEvent(key as string, press as boolean) as boolean
     ' Once closed, the player must never take a press meant for another screen.
-    if not press or not m.top.visible then return false
-    if m.menu.visible
-        if key = "back"
+    if not m.top.visible then return false
+    stopHold()
+    if not press then return true
+    if key = "back"
+        if m.menu.visible
             closeMenu()
-        else if key = "left"
-            m.audioList.setFocus(true)
-        else if key = "right"
-            m.subtitleList.setFocus(true)
+        else if m.target >= 0
+            cancelSkip()
+        else
+            if m.isActive then saveProgress()
+            closePlayer()
         end if
         return true
     end if
-    if key = "back"
-        if m.isActive then saveProgress()
-        closePlayer()
-        return true
-    else if (key = "down" or key = "up") and m.isActive and not m.loading.visible
+    ' Roku has its own use for this button.
+    if key = "options" then return false
+    if not m.isActive or m.loading.visible then return true
+
+    if m.menu.visible
+        if key = "left" or key = "right"
+            chooseList(key = "left")
+        else if key = "up" or key = "down"
+            startHold(key)
+        else if key = "OK"
+            useTrack()
+        else if key = "play"
+            togglePause()
+        end if
+    else if key = "OK" or key = "play"
+        if m.target >= 0
+            jump()
+        else
+            togglePause()
+        end if
+    else if key = "up" or key = "down"
+        jump()
         openMenu()
-        return true
+    else if SkipStep(key, 0) <> 0
+        startHold(key)
     end if
-    return false
+    return true
 end function
