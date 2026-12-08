@@ -2,7 +2,7 @@ sub init()
     m.buttons = [m.top.findNode("scanButton"), m.top.findNode("testButton")]
     m.index = 0
     m.isActive = false
-    m.top.findNode("versionLabel").text = "NOVA " + CreateObject("roAppInfo").GetVersion()
+    m.top.findNode("versionLabel").text = "MENDEZ " + CreateObject("roAppInfo").GetVersion()
 end sub
 
 sub setActive(isActive as boolean)

@@ -11,7 +11,7 @@
     <script type="text/brightscript" uri="Sidebar.brs" />
     <children>
         <Poster width="250" height="1080" uri="pkg:/images/sidebar.png" />
-        <Poster translation="[56, 64]" width="126" height="54" uri="pkg:/images/logo.png" />
+        <Poster translation="[35, 64]" width="164" height="54" uri="pkg:/images/logo.png" />
         <Poster id="currentPill" width="236" height="102" uri="pkg:/images/nav_current.png" />
         <Poster id="focusPill" width="236" height="102" uri="pkg:/images/nav_focus.png" visible="false" />
         <Group id="entries" />

@@ -17,7 +17,7 @@
         <DetailsView id="detailsView" visible="false" />
 
         <Group id="message">
-            <Poster translation="[897, 360]" width="126" height="54" uri="pkg:/images/logo.png" />
+            <Poster translation="[878, 360]" width="164" height="54" uri="pkg:/images/logo.png" />
             <Label id="messageTitle" translation="[160, 460]" width="1600" horizAlign="center" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
             <Label id="messageText" translation="[360, 540]" width="1200" horizAlign="center" wrap="true" lineSpacing="8" color="0x9CA3AFFF" font="font:MediumSystemFont" />
         </Group>

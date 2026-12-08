@@ -1,5 +1,7 @@
 # NOVA redesign
 
+The app was renamed MENDEZ afterwards. NOVA was the name in the reference image.
+
 Requested by the owner on 2026-12-08, with a written brief and a reference image. It replaces the look and the
 navigation from the first design. Scanning, the library rules, saved progress and playback stay as they are.
 

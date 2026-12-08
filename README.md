@@ -1,9 +1,9 @@
-# NOVA
+# MENDEZ
 
 A private Roku app that plays movies, family videos and photos from an SSD plugged into the TV.
 It is sideloaded for one family and makes no network calls.
 
-Status: milestones 1 to 4 of 9 are done, and the [NOVA redesign](docs/superpowers/specs/2026-12-08-nova-redesign.md) is at
+Status: milestones 1 to 4 of 9 are done, and the [redesign](docs/superpowers/specs/2026-12-08-nova-redesign.md) is at
 stage 1 of 4. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
 
 ## First-time setup

@@ -14,7 +14,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 
-public static class Nova {
+public static class Artwork {
     public static string Dir;
     static readonly double[] Page = { 5, 6, 8 };
     static readonly double[] Blue = { 0, 168, 255 };
@@ -239,27 +239,37 @@ public static class Nova {
         Png(b, "icon_" + kind + ".png");
     }
 
-    // The NOVA word mark, 118 units wide and 46 high, with a blue arc above it.
+    // The MENDEZ word mark, 156 units wide and 46 high, with a blue arc above it.
     static void Logo(Graphics g, float x, float y, float s) {
         using (var pen = new Pen(Color.White, 3.2f * s)) {
             pen.LineJoin = LineJoin.Miter;
             Func<float, float, PointF> at = (px, py) => new PointF(x + px * s, y + py * s);
-            g.DrawLines(pen, new[] { at(2, 46), at(2, 27), at(22, 45), at(22, 26) });
-            g.DrawEllipse(pen, x + 33 * s, y + 27.5f * s, 24 * s, 17 * s);
-            g.DrawLines(pen, new[] { at(63, 26), at(75, 45), at(87, 26) });
-            g.DrawLines(pen, new[] { at(91, 46), at(103, 27), at(115, 46) });
+            g.DrawLines(pen, new[] { at(2, 46), at(2, 27), at(12.5f, 40), at(23, 27), at(23, 46) });
+            foreach (float e in new[] { 34f, 115f }) {
+                g.DrawLines(pen, new[] { at(e + 14, 27.6f), at(e, 27.6f), at(e, 44.4f), at(e + 14, 44.4f) });
+                g.DrawLine(pen, at(e, 36), at(e + 12, 36));
+            }
+            g.DrawLines(pen, new[] { at(58, 46), at(58, 27), at(77, 45), at(77, 26) });
+            using (var d = new GraphicsPath()) {
+                d.AddLine(at(88, 27.6f), at(95, 27.6f));
+                d.AddArc(x + 86.6f * s, y + 27.6f * s, 16.8f * s, 16.8f * s, -90, 180);
+                d.AddLine(at(95, 44.4f), at(88, 44.4f));
+                d.CloseFigure();
+                g.DrawPath(pen, d);
+            }
+            g.DrawLines(pen, new[] { at(138, 27.6f), at(153, 27.6f), at(139, 44.4f), at(155, 44.4f) });
         }
-        using (var brush = new LinearGradientBrush(new RectangleF(x - 2 * s, y, 92 * s, 24 * s), Color.FromArgb(0, 0, 168, 255), Color.FromArgb(255, 0, 168, 255), 0f)) {
+        using (var brush = new LinearGradientBrush(new RectangleF(x - 2 * s, y, 124 * s, 24 * s), Color.FromArgb(0, 0, 168, 255), Color.FromArgb(255, 0, 168, 255), 0f)) {
             var blend = new ColorBlend(3);
             blend.Colors = new[] { Color.FromArgb(0, 0, 168, 255), Color.FromArgb(255, 60, 190, 255), Color.FromArgb(0, 0, 168, 255) };
             blend.Positions = new[] { 0f, .55f, 1f };
             brush.InterpolationColors = blend;
-            using (var pen = new Pen(brush, 2.6f * s)) g.DrawArc(pen, x + 2 * s, y + 5 * s, 84 * s, 40 * s, 190, 160);
+            using (var pen = new Pen(brush, 2.6f * s)) g.DrawArc(pen, x + 2 * s, y + 5 * s, 116 * s, 40 * s, 190, 160);
         }
     }
 
     public static void LogoFile() {
-        var b = new Bitmap(126, 54, PixelFormat.Format32bppArgb);
+        var b = new Bitmap(164, 54, PixelFormat.Format32bppArgb);
         using (var g = Start(b)) Logo(g, 3, 3, 1);
         Png(b, "logo.png");
     }
@@ -269,8 +279,8 @@ public static class Nova {
             double dx = ((double)x / w - .5) * w / h, dy = (double)y / h - 1.15, a = .3 * Math.Exp(-(dx * dx * .5 + dy * dy) / .22);
             return new double[] { Mix(5, 0, a), Mix(6, 110, a), Mix(8, 190, a), 1 };
         });
-        float s = (float)(w * width / 118);
-        using (var g = Start(b)) Logo(g, w / 2f - 59 * s, h / 2f - 28 * s, s);
+        float s = (float)(w * width / 156);
+        using (var g = Start(b)) Logo(g, w / 2f - 78 * s, h / 2f - 28 * s, s);
         if (name.EndsWith(".png")) Png(b, name); else Jpeg(b, name, 93);
     }
 
@@ -291,25 +301,25 @@ public static class Nova {
 }
 '@
 
-[Nova]::Dir = $out
+[Artwork]::Dir = $out
 Get-ChildItem $out -File | Remove-Item
 
-[Nova]::Mask(208, 312, 14, 0, 'mask_poster.png')
-[Nova]::Mask(208, 312, 14, 0.85, 'mask_title.png')
-[Nova]::Mask(378, 200, 14, 0.92, 'mask_wide.png')
-[Nova]::Ring(208, 312, 14, 'ring_poster.png')
-[Nova]::Ring(378, 200, 14, 'ring_wide.png')
-[Nova]::Pill(240, 64, 'glass', 'button.png')
-[Nova]::Pill(240, 64, 'bright', 'button_focus.png')
-[Nova]::Pill(200, 66, 'current', 'nav_current.png')
-[Nova]::Pill(200, 66, 'nav', 'nav_focus.png')
-[Nova]::HeroFade(700, 320)
-[Nova]::DetailsFade(960, 540)
-[Nova]::Sidebar(250, 1080, 237)
-[Nova]::Menu(1260, 600)
-[Nova]::Chip()
-[Nova]::LogoFile()
-foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle') { [Nova]::Icon($kind) }
+[Artwork]::Mask(208, 312, 14, 0, 'mask_poster.png')
+[Artwork]::Mask(208, 312, 14, 0.85, 'mask_title.png')
+[Artwork]::Mask(378, 200, 14, 0.92, 'mask_wide.png')
+[Artwork]::Ring(208, 312, 14, 'ring_poster.png')
+[Artwork]::Ring(378, 200, 14, 'ring_wide.png')
+[Artwork]::Pill(240, 64, 'glass', 'button.png')
+[Artwork]::Pill(240, 64, 'bright', 'button_focus.png')
+[Artwork]::Pill(200, 66, 'current', 'nav_current.png')
+[Artwork]::Pill(200, 66, 'nav', 'nav_focus.png')
+[Artwork]::HeroFade(700, 320)
+[Artwork]::DetailsFade(960, 540)
+[Artwork]::Sidebar(250, 1080, 237)
+[Artwork]::Menu(1260, 600)
+[Artwork]::Chip()
+[Artwork]::LogoFile()
+foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle') { [Artwork]::Icon($kind) }
 
 # Sky and light colours for the stand-in landscapes
 $scenes = @(
@@ -318,13 +328,13 @@ $scenes = @(
 )
 for ($i = 0; $i -lt $scenes.Count; $i++) {
     $sky = [double[]]$scenes[$i][0]; $glow = [double[]]$scenes[$i][1]
-    [Nova]::Scene($i + 1, 1280, 720, 0.68, $sky, $glow, "scene$($i + 1).jpg")
-    [Nova]::Scene($i + 1, 480, 360, 0.56, $sky, $glow, "scene$($i + 1)_small.jpg")
+    [Artwork]::Scene($i + 1, 1280, 720, 0.68, $sky, $glow, "scene$($i + 1).jpg")
+    [Artwork]::Scene($i + 1, 480, 360, 0.56, $sky, $glow, "scene$($i + 1)_small.jpg")
 }
 
-[Nova]::Brand(540, 405, 0.6, 'icon_fhd.png')
-[Nova]::Brand(290, 218, 0.6, 'icon_hd.png')
-[Nova]::Brand(1920, 1080, 0.26, 'splash_fhd.jpg')
-[Nova]::Brand(1280, 720, 0.26, 'splash_hd.jpg')
-[Nova]::Brand(720, 480, 0.3, 'splash_sd.jpg')
+[Artwork]::Brand(540, 405, 0.7, 'icon_fhd.png')
+[Artwork]::Brand(290, 218, 0.7, 'icon_hd.png')
+[Artwork]::Brand(1920, 1080, 0.32, 'splash_fhd.jpg')
+[Artwork]::Brand(1280, 720, 0.32, 'splash_hd.jpg')
+[Artwork]::Brand(720, 480, 0.36, 'splash_sd.jpg')
 Get-ChildItem $out | Select-Object Name, Length
