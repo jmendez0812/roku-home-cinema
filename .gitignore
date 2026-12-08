@@ -1,0 +1,29 @@
+# TV address and developer password
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+*.zip
+*.pkg
+
+# Tools
+node_modules/
+*.log
+
+# Windows and editors
+Thumbs.db
+Desktop.ini
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# Personal library data must never end up in git
+_TVApp/
+*.mkv
+*.mp4
+*.m4v
+*.mov
+*.bif
