@@ -11,6 +11,8 @@ sub init()
     ' True when progress changed while the home screen was hidden
     m.isHomeStale = false
     m.heldKey = ""
+    ' The details screen first plays its clip, then loads the video: "due", "playing" or "done"
+    m.clipStage = "done"
     ' True while a preview or a video from Continue Watching may be loading
     m.isBusyAhead = false
     m.pressTimes = { sideways: { count: 0, total: 0, slowest: 0 }, vertical: { count: 0, total: 0, slowest: 0 }, opening: { count: 0, total: 0, slowest: 0 } }
@@ -18,6 +20,7 @@ sub init()
     for each view in [m.homeView, m.searchView, m.libraryView, m.settingsView, m.detailsView]
         view.observeField("action", "onAction")
     end for
+    m.detailsView.observeField("clipEnded", "onClipEnded")
     m.player.observeField("closed", "onPlayerClosed")
     m.noticeTimer.observeField("fire", "hideNotice")
     m.loadAheadTimer.observeField("fire", "prepareVideo")
@@ -198,6 +201,7 @@ sub onAction(event as object)
     else if action.name = "details"
         m.detailsItem = libraryItem(action.item)
         m.isDetailsOpen = true
+        m.clipStage = "due"
         m.detailsView.callFunc("openItem", m.detailsItem, entryFor(m.detailsItem))
         showScreen()
         m.loadAheadTimer.control = "start"
@@ -222,6 +226,7 @@ sub playItem(item as object, fromStart as boolean)
     stopHold()
     stopResting()
     m.preview.callFunc("stopVideo")
+    stopClip()
     hideNotice()
     m.loadAheadTimer.control = "stop"
     startAt = 0
@@ -238,15 +243,35 @@ function resumePosition(item as object) as integer
     return entry.position - 5
 end function
 
-' Loads the open title in the background, so Play or Resume starts sooner.
+' Plays the open title's clip. The TV handles one video at a time, so after that it loads the title itself,
+' which makes Play or Resume start sooner.
 sub prepareVideo()
     if not m.isDetailsOpen or m.player.visible then return
+    if m.clipStage = "playing" then return
     m.preview.callFunc("stopVideo")
+    if m.clipStage = "due" and m.detailsItem.clipPath <> ""
+        m.player.callFunc("cancelPrepared")
+        m.clipStage = "playing"
+        m.detailsView.callFunc("playClip")
+        return
+    end if
+    m.clipStage = "done"
     m.player.callFunc("prepareVideo", m.detailsItem, resumePosition(m.detailsItem))
+end sub
+
+sub onClipEnded()
+    m.clipStage = "done"
+    prepareVideo()
+end sub
+
+sub stopClip()
+    m.clipStage = "done"
+    m.detailsView.callFunc("stopClip")
 end sub
 
 sub stopPreparing()
     m.loadAheadTimer.control = "stop"
+    stopClip()
     if not m.player.visible then m.player.callFunc("cancelPrepared")
 end sub
 

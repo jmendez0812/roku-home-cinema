@@ -1,10 +1,24 @@
 sub init()
-    for each id in ["backdrop", "posterFrame", "poster", "column", "titleLabel", "factsLabel", "descriptionLabel", "audioLabel", "subtitleLabel", "progress", "bar", "buttons", "playButton", "restartButton"]
+    for each id in ["clip", "backdrop", "posterFrame", "poster", "column", "titleLabel", "factsLabel", "descriptionLabel", "audioLabel", "subtitleLabel", "progress", "bar", "buttons", "playButton", "restartButton"]
         m[id] = m.top.findNode(id)
     end for
     m.item = invalid
     m.buttonIndex = 0
     m.isActive = false
+    m.clip.observeField("stage", "onClipStage")
+end sub
+
+sub playClip()
+    m.clip.callFunc("startClip", m.item.clipPath, 0)
+end sub
+
+sub stopClip()
+    m.clip.callFunc("stopClip")
+end sub
+
+sub onClipStage()
+    m.backdrop.visible = (m.clip.stage <> "playing")
+    if m.clip.stage = "ended" then m.top.clipEnded = true
 end sub
 
 sub openItem(item as object, entry as dynamic)

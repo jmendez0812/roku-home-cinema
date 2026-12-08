@@ -58,6 +58,9 @@ Stage 2 also gained previews, requested by the owner on 2026-12-07. The TV can't
 
 - The TV loads one video at a time. A preview stops before anything else loads, and Continue Watching loads the real
   video instead of a preview.
+- The details screen plays the clip first and loads the movie ahead when the clip ends. Pressing Play during the clip
+  works, but starts without that head start. Titles without a clip load ahead at once.
+- The owner's own posters and backgrounds are added on the PC with the `admin` command, the first part of milestone 5.
 - The TV can only jump within the first 2 GB of a file, which is enough for the details at the start of an MKV.
 
 - Rows, highlights and screens change at once, without sliding or fading: the owner tested shorter and shorter

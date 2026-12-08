@@ -9,18 +9,15 @@
         <function name="showItem" />
         <function name="stopVideo" />
     </interface>
-    <script type="text/brightscript" uri="pkg:/source/media.brs" />
     <script type="text/brightscript" uri="pkg:/source/progress.brs" />
     <script type="text/brightscript" uri="pkg:/source/itemtext.brs" />
     <script type="text/brightscript" uri="PreviewWindow.brs" />
     <children>
         <Poster translation="[-18, -18]" width="564" height="428" uri="pkg:/images/preview.png" />
-        <Video id="clip" translation="[8, 8]" width="512" height="288" mute="true" enableUI="false" enableTrickPlay="false" suppressCaptions="true" visible="false" />
+        <ClipVideo id="clip" translation="[8, 8]" videoWidth="512" videoHeight="288" />
         <!-- Covers the video until it has something to show -->
         <Poster id="still" translation="[8, 8]" width="512" height="288" loadDisplayMode="scaleToZoom" loadWidth="512" loadHeight="288" />
         <Label id="previewTitle" translation="[24, 308]" width="480" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
         <Label id="previewFacts" translation="[24, 348]" width="480" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
-        <!-- A preview never runs for long -->
-        <Timer id="limitTimer" duration="40" />
     </children>
 </component>

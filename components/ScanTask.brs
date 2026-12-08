@@ -92,14 +92,19 @@ function scanAll(fs as object, roots as object) as boolean
     return true
 end function
 
-' Stills and clips made by the pictures command on the PC: { "id.jpg": true }
+' Files made on the PC, in _TVApp/pictures. Returns { key: path } with these keys:
+' "id.jpg" still, "id_clip.mp4" or the older "id.mp4" clip, "id_poster" and "id_wide" the owner's own pictures
 function madePictures(fs as object, root as string) as object
     found = {}
     if not fs.Exists(root + "_TVApp/pictures") then return found
     names = fs.GetDirectoryListing(root + "_TVApp/pictures/")
     if names = invalid then return found
     for each name in names
-        found[LCase(name)] = true
+        key = LCase(name)
+        ' The owner's pictures end in a changing part: id_poster_abc123.jpg
+        parts = key.Split("_")
+        if parts.Count() = 3 and Right(key, 4) = ".jpg" then key = parts[0] + "_" + parts[1]
+        found[key] = root + "_TVApp/pictures/" + name
     end for
     print "[HomeCinema] Pictures and clips made on the PC: "; found.Count()
     return found
@@ -237,9 +242,7 @@ sub sinkOnFolder(folder as object)
     built = BuildFolder(folder, m.root, info, m.maxYear)
     for each item in built.videos
         item.id = videoIdFor(Mid(item.path, Len(m.root) + 1), item.size)
-        ' Your own backdrop beats a still from the movie.
-        if item.backdrop = "" and m.pictures.DoesExist(item.id + ".jpg") then item.backdrop = m.root + "_TVApp/pictures/" + item.id + ".jpg"
-        if m.pictures.DoesExist(item.id + ".mp4") then item.clip = m.root + "_TVApp/pictures/" + item.id + ".mp4"
+        AddPictures(item, m.pictures)
     end for
     m.videos.Append(built.videos)
     if built.album <> invalid

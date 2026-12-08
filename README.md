@@ -76,8 +76,18 @@ still and a 20-second silent clip in `_TVApp\pictures` on the SSD. It needs ffmp
 read, never changed. You can stop it and run it again: finished videos are skipped. Run it again after adding,
 moving or renaming videos.
 
-Rest on a title for a moment to see its preview. Without a clip, the TV plays part of an MKV itself, which starts more
+Rest on a title for a moment to see its preview. Its details screen plays the clip too. Without a clip, the TV plays part of an MKV itself, which starts more
 slowly. It doesn't do that for HDR movies, because the whole TV could change its picture mode. Those need the clip.
+
+## Your own pictures
+
+With the SSD plugged into this PC, run `.dmin E`. A page opens in your browser with every video on the SSD. Each has a
+Poster (tall, for the cards) and a Background (wide, for the large picture). Click a box to choose a picture, drop one on
+it, or copy a picture, point at the box and press Ctrl+V. It is cropped to fit and saved in `_TVApp\pictures` on the SSD.
+Press Ctrl+C in PowerShell when you're done, then eject the SSD.
+
+The page only works on this PC and never goes online. Your pictures replace the ones made by `.\pictures` and any beside
+the video. They belong to a video's place and name, so moving, renaming or replacing the video means adding them again.
 
 ## Remote control
 
@@ -120,7 +130,8 @@ manifest       app name, version, icons
 source/        start-up code
 components/    screens
 images/        icons and splash screens
-scripts/       deploy.ps1, make-images.ps1 (artwork), make-pictures.mjs (stills and clips), make-test-media.mjs (test clips)
+scripts/       deploy.ps1, make-images.ps1 (artwork), make-pictures.mjs (stills and clips), admin.mjs (your own pictures),
+               make-test-media.mjs (test clips)
 tests/         checks that run on the PC
 docs/          design and milestones
 ```

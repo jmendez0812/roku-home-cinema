@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Plays a short silent video without any controls. Used by the preview window and the details screen. -->
+<component name="ClipVideo" extends="Group">
+    <interface>
+        <field id="videoWidth" type="float" alias="clip.width" />
+        <field id="videoHeight" type="float" alias="clip.height" />
+        <!-- "playing" once there is a picture, then "ended". Stopping it with stopClip gives "". -->
+        <field id="stage" type="string" value="" />
+        <!-- startClip(path, position in seconds) -->
+        <function name="startClip" />
+        <function name="stopClip" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/media.brs" />
+    <script type="text/brightscript" uri="ClipVideo.brs" />
+    <children>
+        <Video id="clip" mute="true" enableUI="false" enableTrickPlay="false" suppressCaptions="true" visible="false" />
+        <!-- A preview never runs for long -->
+        <Timer id="limitTimer" duration="40" />
+    </children>
+</component>

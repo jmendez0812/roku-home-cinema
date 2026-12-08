@@ -6,6 +6,10 @@
         <field id="action" type="assocarray" alwaysNotify="true" />
         <function name="openItem" />
         <function name="setEntry" />
+        <!-- Plays the title's clip behind the text. clipEnded follows, unless stopClip comes first. -->
+        <function name="playClip" />
+        <function name="stopClip" />
+        <field id="clipEnded" type="boolean" alwaysNotify="true" />
         <function name="closeItem" />
         <function name="setActive" />
         <function name="handleKey" />
@@ -17,6 +21,8 @@
     <script type="text/brightscript" uri="pkg:/source/itemtext.brs" />
     <script type="text/brightscript" uri="DetailsView.brs" />
     <children>
+        <!-- Below the picture, which makes way once the clip is playing -->
+        <ClipVideo id="clip" videoWidth="1920" videoHeight="1080" />
         <BackdropView id="backdrop" />
         <Poster width="1920" height="1080" uri="pkg:/images/details_fade.png" />
         <Group id="posterFrame" translation="[120, 300]">

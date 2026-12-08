@@ -32,6 +32,6 @@ test('stills and clips for the TV', async () => {
   const id = videoId(film, statSync(`${root}/${film}`).size);
   const [width, height] = size(`${out}/${id}.jpg`).split(',').slice(1).map(Number);
   assert.ok(width === 1280 && height < 560, `black bars removed: ${width}x${height}`);
-  assert.equal(size(`${out}/${id}.mp4`), 'video,640,360');
+  assert.equal(size(`${out}/${id}_clip.mp4`), 'video,1280,720');
   assert.deepEqual(await makeAll(root, () => {}), { made: 0, failed: 1 });
 });

@@ -17,6 +17,12 @@ const CLIP_SECONDS = 20;
 // Must match videoIdFor in components/ScanTask.brs.
 export const videoId = (path, size) => createHash('md5').update(`${path}|${size}`).digest('hex').slice(0, 12);
 
+// "E", "E:" or "E:\\" becomes "E:\\". Anything else, or the Windows drive, becomes null.
+export function driveFrom(text = '') {
+  const letter = /^([a-z]):?[\\/]?$/i.exec(text)?.[1]?.toUpperCase();
+  return letter && letter !== 'C' && existsSync(`${letter}:\\`) ? `${letter}:\\` : null;
+}
+
 export function findVideos(root, folder = '', depth = 0) {
   let entries;
   try {
@@ -67,10 +73,12 @@ export async function makePictures(file, id, out) {
   tries.sort((a, b) => b.size - a.size);
 
   const clip = join(out, `${id}.tmp.mp4`);
-  const fill = 'scale=640:360:force_original_aspect_ratio=increase:force_divisible_by=2,crop=640:360,setsar=1';
+  const fill = 'scale=1280:720:force_original_aspect_ratio=increase:force_divisible_by=2,crop=1280:720,setsar=1';
   await ffmpeg('-ss', String(length * tries[0].part), '-i', file, '-map', '0:V:0', '-t', String(CLIP_SECONDS), '-an', '-sn', '-map_metadata', '-1', '-map_chapters', '-1',
     '-vf', [...cleanup, fill, ...colour, 'format=yuv420p'].join(), '-r', '24', '-c:v', 'libx264', '-profile:v', 'main', '-preset', 'veryfast', '-crf', '25', '-movflags', '+faststart', clip);
-  renameSync(clip, join(out, `${id}.mp4`));
+  renameSync(clip, join(out, `${id}_clip.mp4`));
+  // Earlier versions made smaller clips under this name.
+  rmSync(join(out, `${id}.mp4`), { force: true });
   // The still goes last, so a video counts as finished only when both exist.
   renameSync(tries[0].path, join(out, `${id}.jpg`));
 }
@@ -87,7 +95,7 @@ export async function makeAll(root, log = console.log) {
   let made = 0;
   let failed = 0;
   for (const [i, { file, id }] of videos.entries()) {
-    if (existsSync(join(out, `${id}.jpg`))) continue;
+    if (existsSync(join(out, `${id}.jpg`)) && existsSync(join(out, `${id}_clip.mp4`))) continue;
     const start = Date.now();
     // Numbers only, so this text can be shared without naming any video.
     try {
@@ -105,14 +113,14 @@ export async function makeAll(root, log = console.log) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const letter = /^([a-z]):?[\\/]?$/i.exec(process.argv[2] ?? '')?.[1]?.toUpperCase();
-  if (!letter || letter === 'C' || !existsSync(`${letter}:\\`)) {
+  const root = driveFrom(process.argv[2]);
+  if (!root) {
     console.error("Give the SSD's letter as shown in File Explorer, for example:  .\\pictures E");
     process.exitCode = 1;
   } else {
     try {
       await run('ffmpeg', ['-version']);
-      await makeAll(`${letter}:\\`);
+      await makeAll(root);
       console.log('Now eject the SSD and plug it back into the TV.');
     } catch (error) {
       console.error(error.code === 'ENOENT' ? 'ffmpeg is not installed.' : `Stopped: ${error.code ?? error.message}`);

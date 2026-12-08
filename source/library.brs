@@ -185,6 +185,20 @@ function TakeImage(images as object, names as object, folderPath as string) as s
     return ""
 end function
 
+' Pictures from the admin page come first, then those beside the video, then a still from the video itself.
+' pictures: { "id_poster", "id_wide", "id.jpg", "id_clip.mp4", "id.mp4": path }, each only if it exists
+sub AddPictures(item as object, pictures as object)
+    if pictures.DoesExist(item.id + "_poster") then item.poster = pictures[item.id + "_poster"]
+    if pictures.DoesExist(item.id + "_wide")
+        item.backdrop = pictures[item.id + "_wide"]
+    else if item.backdrop = "" and pictures.DoesExist(item.id + ".jpg")
+        item.backdrop = pictures[item.id + ".jpg"]
+    end if
+    for each ending in [".mp4", "_clip.mp4"]
+        if pictures.DoesExist(item.id + ending) then item.clip = pictures[item.id + ending]
+    end for
+end sub
+
 ' info.json is written by hand, so anything of the wrong type is ignored.
 sub ApplyInfo(item as object, info as object)
     if info = invalid then return

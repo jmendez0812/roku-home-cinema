@@ -38,6 +38,15 @@ sub Main()
     item = { title: "Kept", year: 0, genres: [] }
     ApplyInfo(item, info)
     check("genres from info.json", item.genres.Join(","), "Action")
+    item = { id: "a1", poster: "folder.jpg", backdrop: "" }
+    AddPictures(item, { "a1.jpg": "still", "a1.mp4": "old", "b2_poster": "other" })
+    check("still fills a gap", item.backdrop, "still")
+    check("folder poster stays", item.poster, "folder.jpg")
+    check("older clip", item.clip, "old")
+    AddPictures(item, { "a1.jpg": "still", "a1_wide": "mine", "a1_poster": "my poster", "a1.mp4": "old", "a1_clip.mp4": "new" })
+    check("own background wins", item.backdrop, "mine")
+    check("own poster wins", item.poster, "my poster")
+    check("newer clip wins", item.clip, "new")
     print "FINISHED"
 end sub
 
