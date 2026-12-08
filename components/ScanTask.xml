@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Watches the USB port and scans in the background, for as long as the app is open. -->
+<component name="ScanTask" extends="Task">
+    <interface>
+        <!-- { state: "waiting" | "scanning" | "done", volumes, testRoot, totals, seconds } -->
+        <field id="status" type="assocarray" alwaysNotify="true" />
+        <!-- Newly found videos: [{ path, size }] -->
+        <field id="videos" type="array" alwaysNotify="true" />
+        <field id="rescan" type="boolean" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/media.brs" />
+    <script type="text/brightscript" uri="pkg:/source/scanner.brs" />
+    <script type="text/brightscript" uri="ScanTask.brs" />
+</component>

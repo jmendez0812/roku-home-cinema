@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Finds out what this TV can do with files on the SSD. -->
+<component name="TestScreen" extends="Group">
+    <interface>
+        <field id="scanTask" type="node" onChange="onScanTask" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/media.brs" />
+    <script type="text/brightscript" uri="TestScreen.brs" />
+    <children>
+        <Label translation="[120, 70]" text="SSD tests" color="0xF4F1EAFF" font="font:LargeBoldSystemFont" />
+        <Label id="driveLabel" translation="[120, 140]" width="1680" color="0xF2A93BFF" font="font:MediumSystemFont" />
+        <Label id="countLabel" translation="[120, 190]" width="1680" color="0xA8A49CFF" font="font:SmallSystemFont" />
+
+        <!-- Keeps moving during a scan. If it stutters, scanning is slowing the screen. -->
+        <Rectangle translation="[120, 244]" width="1680" height="4" color="0x2A2A2EFF" />
+        <Rectangle id="pulse" translation="[120, 244]" width="160" height="4" color="0xF2A93BFF" visible="false" />
+        <Animation id="pulseAnimation" duration="1.6" repeat="true" easeFunction="inOutQuad">
+            <Vector2DFieldInterpolator
+                key="[0.0, 0.5, 1.0]"
+                keyValue="[ [120, 244], [1640, 244], [120, 244] ]"
+                fieldToInterp="pulse.translation" />
+        </Animation>
+
+        <LabelList
+            id="menu"
+            translation="[120, 290]"
+            itemSize="[900, 58]"
+            numRows="11"
+            color="0xF4F1EAFF"
+            focusedColor="0x0B0B0DFF"
+            focusBitmapBlendColor="0xF2A93BFF"
+            font="font:SmallSystemFont"
+            focusedFont="font:SmallBoldSystemFont" />
+
+        <Label
+            id="hintLabel"
+            translation="[1100, 300]"
+            width="700"
+            wrap="true"
+            color="0xF4F1EAFF"
+            font="font:MediumSystemFont" />
+        <Label
+            id="resultLabel"
+            translation="[1100, 600]"
+            width="700"
+            wrap="true"
+            color="0xA8A49CFF"
+            font="font:SmallSystemFont" />
+        <Label id="displayLabel" translation="[120, 980]" width="1680" color="0xA8A49CFF" font="font:SmallSystemFont" />
+
+        <Timer id="timeout" duration="25" />
+        <Video id="video" width="1920" height="1080" visible="false" />
+    </children>
+</component>

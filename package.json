@@ -1,0 +1,14 @@
+{
+  "name": "home-cinema",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "bsc --project bsconfig.json",
+    "test": "npm run lint && node --test tests/*.test.mjs",
+    "test-media": "node scripts/make-test-media.mjs"
+  },
+  "devDependencies": {
+    "@rokucommunity/brs": "^0.47.6",
+    "brighterscript": "^0.73.8"
+  }
+}

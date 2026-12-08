@@ -3,7 +3,7 @@
 A private Roku app that plays movies, family videos and photos from an SSD plugged into the TV.
 It is sideloaded for one family and makes no network calls.
 
-Status: milestone 1 of 9 (hello-world sideload). See the
+Status: milestone 2 of 9 (USB detection and SSD tests). See the
 [design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
 
 ## First-time setup
@@ -45,6 +45,18 @@ Our messages start with `[HomeCinema]`.
 To type debugger commands after a crash, use a telnet program such as PuTTY: host = your TV's IP,
 port = 8085, connection type = Telnet. Close the log window first.
 
+## SSD tests
+
+1. Run `npm run test-media` once. It creates small synthetic clips in `dist\ssd\_TVApp` using ffmpeg.
+2. Copy that `_TVApp` folder to the top level of the SSD, then eject the SSD and plug it into the TV.
+3. Run `.\deploy -Logs` and work down the list on the TV.
+
+The log shows results and counts, never the names of your own files.
+
+## Checks on the PC
+
+Run `npm install` once, then `npm test`. It validates the Roku code and tests the scanner on a pretend drive.
+
 ## Troubleshooting
 
 | Problem | Try |
@@ -60,7 +72,8 @@ manifest       app name, version, icons
 source/        start-up code
 components/    screens
 images/        icons and splash screens
-scripts/       deploy.ps1, and make-images.ps1 to redraw the artwork
+scripts/       deploy.ps1, make-images.ps1 (artwork), make-test-media.mjs (test clips)
+tests/         checks that run on the PC
 docs/          design and milestones
 ```
 

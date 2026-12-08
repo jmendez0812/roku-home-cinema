@@ -1,15 +1,16 @@
 # Home Cinema: design and milestone plan
 
-Status: approved 2026-12-07; milestone 1 built, awaiting TV test. "Home Cinema" is a working name.
+Status: approved 2026-12-07; milestones 1 and 2 tested on the TV. "Home Cinema" is a working name.
 
 ## What this is
 
 A private, streaming-style app for one family TV. It plays videos and photos from an SSD
 plugged into the TV. It is sideloaded in developer mode and never published.
 
-- TV: TCL 65S41BR, Roku OS 15.0, 4K
+- TV: TCL 65S41BR, 4K. Reported Roku OS 16.0 during milestone 1 (its settings screen showed 15.0 earlier)
 - PC: Windows 11, with Node, ffmpeg and git already installed
-- Library: mostly MKV movies, plus family videos and photos. Designed for about 1,000 videos (assumption).
+- Library: mostly MKV movies, plus family videos and photos. Designed for about 1,000 videos;
+  the first scan found 24 videos and 924 photos.
 
 ## Rules that never bend
 
@@ -141,6 +142,26 @@ reset TV edits, and show registry space used. There is no PIN in this version.
 
 Badges describe the file. If the TV can't show that format, Details says what will be used instead.
 HDR information comes from the PC scan, or from tags in the file name if there was no PC scan.
+
+### Results on the TV, 2026-12-07
+
+| Question | Result |
+|---|---|
+| MKV from `ext1:`, including jumping to 1:00 | Works |
+| Spaces and brackets in names | Work with the plain path; no renaming or encoding needed |
+| Audio track switching | Works |
+| Subtitles inside the MKV, and separate SRT and VTT files | All work from USB |
+| BIF scrubbing thumbnails from USB | Work |
+| HDR10 and HLG from USB | Both show the TV's HDR notice |
+| Display support reported by the TV | HDR10 and HLG yes; HDR10+ and Dolby Vision no |
+| File dates | `ctime` and `mtime` are returned, though undocumented |
+| File size | `size` overflows above 2 GB; undocumented `sizeex` is used when it is 64-bit (to be confirmed on the TV) |
+| Scan speed | 0.5 seconds for 63 folders |
+| Two of the owner's videos | Picture and sound work: HEVC with AC3, and HEVC with E-AC3 |
+
+Because dates and `sizeex` are undocumented, the app must still work if a Roku update removes them.
+One of the owner's videos has 27 subtitle tracks and took 5.7 seconds to start, so the player needs
+a loading state and a scrollable subtitle list.
 
 ## Milestones
 

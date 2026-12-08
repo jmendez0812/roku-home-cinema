@@ -1,24 +1,11 @@
-' Milestone 1: proves the app installs, draws, hears the remote and logs.
+' Milestone 2: the test screen is the whole app. The real home screen replaces it in milestone 3.
 sub init()
-    m.keyLabel = m.top.findNode("keyLabel")
+    scanTask = m.top.findNode("scanTask")
+    testScreen = m.top.findNode("testScreen")
 
-    device = CreateObject("roDeviceInfo")
-    os = device.GetOSVersion()
-    ui = device.GetUIResolution()
-    summary = "Model " + device.GetModel() + "  |  Roku OS " + os.major + "." + os.minor + "  |  Interface " + ui.name
+    testScreen.scanTask = scanTask
+    testScreen.setFocus(true)
+    scanTask.control = "RUN"
 
-    m.top.findNode("deviceLabel").text = summary
-    print "[HomeCinema] Hello from the TV. "; summary
-
-    m.top.setFocus(true)
     m.top.signalBeacon("AppLaunchComplete")
 end sub
-
-function onKeyEvent(key as string, press as boolean) as boolean
-    ' Back is left to Roku OS, which closes the app.
-    if not press or key = "back" then return false
-
-    m.keyLabel.text = "Remote works: " + key
-    print "[HomeCinema] Key: "; key
-    return true
-end function
