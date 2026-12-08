@@ -1,6 +1,12 @@
 ' Sizes and movement rules for rows of cards. No screen code, so it can be tested on the PC.
 ' A row is { title, style: "poster" or "wide", source: ContentNode, offset, count, isStarted }.
 
+' How long rows take to slide, in seconds. 0 moves them at once, which the owner's TV needs to feel quick.
+' About 0.1 gives a short slide.
+function SlideSeconds() as float
+    return 0
+end function
+
 ' "visible" is how many whole cards fit beside the sidebar. Sizes must match scripts/make-images.ps1.
 function CardSize(style as string) as object
     if style = "poster" then return { width: 208, height: 312, stride: 226, visible: 7 }

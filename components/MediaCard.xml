@@ -22,8 +22,5 @@
             </Group>
             <Poster id="ring" translation="[-18, -18]" visible="false" />
         </Group>
-        <Animation id="grow" duration="0.1" easeFunction="outQuad">
-            <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[ [1.0, 1.0], [1.05, 1.05] ]" fieldToInterp="body.scale" />
-        </Animation>
     </children>
 </component>

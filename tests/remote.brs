@@ -55,37 +55,65 @@ sub Main()
     check("remote returned", scene.findNode("remote").hasFocus(), true)
     check("closed player ignores Back", player.callFunc("onKeyEvent", "back", true), false)
     expect("details again", "button Play")
+
+    ' The open title loads ahead, at the right place
+    video = player.getChild(0)
+    state.entries = { movie9: { position: 600, duration: 1200, time: 5 } }
+    scene.callFunc("prepareVideo")
+    check("loads ahead", video.control, "prebuffer")
+    check("loads from the saved place", video.content.playStart, 595)
+    expectPress("OK", "nothing")
+    check("plays what was loaded", video.control, "play")
+    check("keeps what was loaded", video.content.playStart, 595)
+    player.callFunc("onKeyEvent", "back", true)
+    scene.callFunc("prepareVideo")
+    press("right")
+    expect("start over", "button Start over")
+    press("OK")
+    check("start over drops what was loaded", video.content.playStart = 595, false)
+    player.callFunc("onKeyEvent", "back", true)
+    state.entries = {}
+    scene.callFunc("prepareVideo")
+    check("loads from the start", video.control, "prebuffer")
     expectPress("left", "button Play")
     expectPress("back", "card Movie 9")
+    check("leaving stops the loading", video.control, "stop")
 
     ' Holding Left stops at the first card
+    for i = 1 to 4
+        press("right")
+        release("right")
+    end for
+    expect("before holding", "card Movie 13")
     press("left")
     for i = 1 to 12
-        scene.findNode("holdTimer").fire = true
+        scene.callFunc("onHold")
     end for
     expect("held Left", "card Movie 8")
     release("left")
+    scene.callFunc("onHold")
+    expect("nothing repeats after release", "card Movie 8")
     expectPress("left", "sidebar 1")
     expectPress("down", "sidebar 2")
     expectPress("down", "sidebar 3")
     expectPress("right", "card Movie 1")
     expectPress("back", "button Play")
 
-    ' Watching. Each row remembers where you were.
+    ' Watching. Home rows started over, because progress changed while its banner was selected.
     press("down")
     press("down")
     expectPress("play", "nothing")
     check("player open", scene.findNode("player").visible, true)
     state.entries = { movie1: { position: 600, duration: 1200, time: 5 } }
     scene.findNode("player").closed = true
-    expect("after watching", "card Movie 7")
+    expect("after watching", "card Movie 1")
     press("up")
     expectPress("up", "card Movie 1")
     check("first row is Continue Watching", scene.findNode("homeView").callFunc("handleKey", "OK"), true)
     check("resumes 5 seconds early", scene.findNode("player").request.startAt, 595)
     state.entries = {}
     scene.findNode("player").closed = true
-    expect("finished video leaves the row", "card Recent 2")
+    expect("finished video leaves the row", "card Recent 1")
 
     ' A drive pulled out and returned
     tasks.status = { state: "waiting" }

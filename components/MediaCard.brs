@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["body", "picture", "mask", "titleLabel", "detailLabel", "started", "bar", "percentLabel", "ring", "grow"]
+    for each id in ["body", "picture", "mask", "titleLabel", "detailLabel", "started", "bar", "percentLabel", "ring"]
         m[id] = m.top.findNode(id)
     end for
     m.style = ""
@@ -96,9 +96,8 @@ sub setFocused(isFocused as boolean)
     if isFocused = m.isFocused then return
     m.isFocused = isFocused
     m.ring.visible = isFocused
-    m.grow.control = "stop"
     if isFocused
-        m.grow.control = "start"
+        m.body.scale = [1.05, 1.05]
     else
         m.body.scale = [1.0, 1.0]
     end if

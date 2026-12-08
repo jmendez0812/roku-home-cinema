@@ -14,9 +14,6 @@
     <children>
         <FeaturedBanner id="banner" />
         <RowsView id="rows" startY="563" anchorY="112" gap="40" showClock="false" />
-        <Animation id="bannerFade" duration="0.17" easeFunction="outCubic">
-            <FloatFieldInterpolator id="bannerPath" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="banner.opacity" />
-        </Animation>
         <Timer id="rotateTimer" duration="15" repeat="true" />
     </children>
 </component>

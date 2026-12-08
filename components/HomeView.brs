@@ -1,8 +1,6 @@
 sub init()
     m.banner = m.top.findNode("banner")
     m.rows = m.top.findNode("rows")
-    m.bannerFade = m.top.findNode("bannerFade")
-    m.bannerPath = m.top.findNode("bannerPath")
     m.rotateTimer = m.top.findNode("rotateTimer")
     m.library = invalid
     m.isActive = false
@@ -182,11 +180,11 @@ sub onRowIndex()
     isAtTop = (m.rows.rowIndex = 0)
     if isAtTop = m.isAtTop then return
     m.isAtTop = isAtTop
-    target = 0.0
-    if isAtTop then target = 1.0
-    m.bannerFade.control = "stop"
-    m.bannerPath.keyValue = [m.banner.opacity, target]
-    m.bannerFade.control = "start"
+    if isAtTop
+        m.banner.opacity = 1
+    else
+        m.banner.opacity = 0
+    end if
 end sub
 
 ' Never changes the title while someone is choosing a button.

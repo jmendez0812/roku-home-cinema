@@ -138,11 +138,18 @@ sub update(isAnimated as boolean)
     m.prepareTimer.control = "start"
 
     m.scroll.control = "stop"
-    if isAnimated
+    if isAnimated and SlideSeconds() > 0
+        m.scroll.duration = SlideSeconds()
         m.scrollPath.keyValue = [m.page.translation, target]
         m.scroll.control = "start"
     else
         m.page.translation = target
+    end if
+    ' Rows that are off the screen are switched off, so the TV has less to go through for each picture.
+    if SlideSeconds() = 0
+        for i = 0 to m.nodes.Count() - 1
+            m.nodes[i].visible = isOnScreen(m.shown[i], -target[1])
+        end for
     end if
     if m.top.rowIndex <> m.index then m.top.rowIndex = m.index
 end sub
@@ -151,6 +158,12 @@ function scrollTarget() as object
     ' The first page never scrolls the wrong way.
     if m.index = 0 or m.rows[m.index].cardTop <= m.top.anchorY then return [0, 0]
     return [0, m.top.anchorY - m.rows[m.index].cardTop]
+end function
+
+function isOnScreen(index as integer, top as float) as boolean
+    if index < 0 or index >= m.rows.Count() then return false
+    row = m.rows[index]
+    return row.top < top + 1080 and row.cardTop + CardSize(row.style).height > top
 end function
 
 sub prepareRows()
@@ -179,5 +192,5 @@ sub fillRow(index as integer)
     row = m.rows[index]
     m.nodes[slot].translation = [0, row.top]
     m.nodes[slot].callFunc("showRow", row, row.first, highlightFor(index))
-    m.nodes[slot].visible = true
+    m.nodes[slot].visible = (SlideSeconds() > 0 or isOnScreen(index, -scrollTarget()[1]))
 end sub

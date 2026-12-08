@@ -4,6 +4,8 @@ sub init()
     m.strip = m.top.findNode("strip")
     m.slide = m.top.findNode("slide")
     m.slidePath = m.top.findNode("slidePath")
+    m.prepareTimer = m.top.findNode("prepareTimer")
+    m.prepareTimer.observeField("fire", "prepareCards")
     m.cards = []
     ' The item position each card is showing, or -1
     m.shown = []
@@ -31,29 +33,40 @@ end sub
 
 ' column is the highlighted card, or -1 for none.
 sub moveTo(first as integer, column as integer, isAnimated as boolean)
-    fillCards(first)
+    m.first = first
+    ' Normally these are ready already, and the next ones are prepared after the movement.
+    fillCards(first, first + m.size.visible)
+    if m.row.count > m.size.visible
+        m.prepareTimer.control = "stop"
+        m.prepareTimer.control = "start"
+    end if
 
     target = [302 - first * m.size.stride, m.cardY]
     m.slide.control = "stop"
     current = m.strip.translation
-    if isAnimated and (current[0] <> target[0])
+    if isAnimated and SlideSeconds() > 0 and current[0] <> target[0]
         ' Starts from wherever the row is now, so quick presses stay smooth.
         m.slidePath.keyValue = [current, target]
+        m.slide.duration = SlideSeconds()
         m.slide.control = "start"
     else
         m.strip.translation = target
     end if
 
     card = invalid
-    if column >= 0 then card = m.cards[column mod (m.size.visible + 2)]
+    if column >= 0 then card = m.cards[column mod (m.size.visible + 3)]
     if m.focusedCard <> invalid and (card = invalid or not m.focusedCard.isSameNode(card)) then m.focusedCard.callFunc("setFocused", false)
     if card <> invalid then card.callFunc("setFocused", true)
     m.focusedCard = card
 end sub
 
-sub fillCards(first as integer)
-    amount = m.size.visible + 2
-    for i = first - 1 to first + m.size.visible
+sub prepareCards()
+    fillCards(m.first - 1, m.first + m.size.visible + 1)
+end sub
+
+sub fillCards(start as integer, finish as integer)
+    amount = m.size.visible + 3
+    for i = start to finish
         if i >= 0 and i < m.row.count
             slot = i mod amount
             while m.cards.Count() <= slot

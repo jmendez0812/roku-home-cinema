@@ -6,6 +6,9 @@
         <field id="request" type="assocarray" alwaysNotify="true" onChange="onRequest" />
         <field id="stateTask" type="node" />
         <field id="closed" type="boolean" alwaysNotify="true" />
+        <!-- Starts loading a video that will probably be played next. Nothing is shown. -->
+        <function name="prepareVideo" />
+        <function name="cancelPrepared" />
     </interface>
     <script type="text/brightscript" uri="pkg:/source/media.brs" />
     <script type="text/brightscript" uri="pkg:/source/library.brs" />

@@ -49,6 +49,8 @@ repeats, but never jumps from the content into the sidebar.
 
 ## Limits
 
+- Rows, highlights and screens change at once, without sliding or fading: the owner tested shorter and shorter
+  animations and still wanted more speed. `SlideSeconds` in `source/rows.brs` brings the slide back.
 - No live blur. Glass, glows and fades are pre-drawn pictures, because speed comes first.
 - No constantly moving background, which would make the TV redraw the whole screen all the time.
 - The app is offline, so genres, descriptions and posters only appear if they are on the SSD. Titles without artwork

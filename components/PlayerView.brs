@@ -8,7 +8,10 @@ sub init()
     m.subtitleList = m.top.findNode("subtitleList")
     m.settleTimer = m.top.findNode("settleTimer")
     m.isActive = false
+    ' { path, startAt, isReady } while a video loads ahead of time
+    m.prepared = invalid
 
+    m.video.observeField("bufferingStatus", "onBuffering")
     m.video.observeField("state", "onState")
     m.video.observeField("position", "onPosition")
     m.settleTimer.observeField("fire", "onSettleTimeout")
@@ -16,11 +19,66 @@ sub init()
     m.subtitleList.observeField("itemSelected", "onSubtitleSelected")
 end sub
 
-sub onRequest()
-    m.item = m.top.request.item
-    m.startAt = m.top.request.startAt
-    m.paths = PathVariants(m.item.filePath)
+' ---- Loading ahead ----
+
+sub prepareVideo(item as object, startAt as integer)
+    if m.isActive then return
+    if m.prepared <> invalid and m.prepared.path = item.filePath and m.prepared.startAt = startAt then return
+    cancelPrepared()
+    m.prepared = { path: item.filePath, startAt: startAt, isReady: false }
+    setVideo(item, startAt)
+    bufferPath()
+end sub
+
+sub cancelPrepared()
+    if m.prepared = invalid then return
+    m.prepared = invalid
+    m.video.control = "stop"
+    m.video.content = invalid
+end sub
+
+sub bufferPath()
+    content = videoContent()
+    content.playStart = m.startAt
+    m.video.content = content
+    m.video.control = "prebuffer"
+end sub
+
+sub onBuffering()
+    status = m.video.bufferingStatus
+    if m.prepared <> invalid and status <> invalid and status.prebufferDone <> invalid and status.prebufferDone then m.prepared.isReady = true
+end sub
+
+' Problems stay silent here. Playing the video tries again and explains them.
+sub onPrepareError()
+    if m.pathIndex + 1 < m.paths.Count()
+        m.pathIndex = m.pathIndex + 1
+        bufferPath()
+    else
+        cancelPrepared()
+    end if
+end sub
+
+' ---- Playing ----
+
+sub setVideo(item as object, startAt as integer)
+    m.item = item
+    m.startAt = startAt
+    m.paths = PathVariants(item.filePath)
     m.pathIndex = 0
+end sub
+
+sub onRequest()
+    request = m.top.request
+    prepared = m.prepared
+    m.isPrepared = (prepared <> invalid and prepared.path = request.item.filePath and prepared.startAt = request.startAt)
+    if m.isPrepared
+        m.prepared = invalid
+        print "[HomeCinema] Player: loaded ahead, ready: "; prepared.isReady
+    else
+        cancelPrepared()
+        setVideo(request.item, request.startAt)
+    end if
     m.hasStarted = false
     ' True once the right place is on screen. Until then the position isn't worth saving.
     m.isSettled = false
@@ -34,25 +92,40 @@ sub onRequest()
     m.loadingText.text = "Starting. During the video, press Down for audio and subtitles."
     m.loading.visible = true
     m.menu.visible = false
-    playPath()
+    if m.isPrepared
+        showVideo()
+    else
+        playPath()
+    end if
 end sub
 
-sub playPath()
+function videoContent() as object
     content = CreateObject("roSGNode", "ContentNode")
     content.title = m.item.title
     content.url = m.paths[m.pathIndex]
     content.streamFormat = StreamFormatFor(m.item.filePath)
     if m.item.subtitleFiles <> invalid and m.item.subtitleFiles.Count() > 0 then content.subtitleTracks = m.item.subtitleFiles
+    return content
+end function
 
-    m.video.content = content
+sub showVideo()
     m.video.visible = true
     m.video.setFocus(true)
     m.video.control = "play"
+end sub
+
+sub playPath()
+    m.isPrepared = false
+    m.video.content = videoContent()
+    showVideo()
     if m.startAt > 0 then m.video.seek = m.startAt
 end sub
 
 sub onState()
-    if not m.isActive then return
+    if not m.isActive
+        if m.prepared <> invalid and m.video.state = "error" then onPrepareError()
+        return
+    end if
     state = m.video.state
     if state = "playing" and not m.hasStarted
         m.hasStarted = true
@@ -76,7 +149,14 @@ sub onPosition()
     position = Int(m.video.position)
     if not m.isSettled
         ' Seeking lands on the nearest key frame, which can be a little early.
-        if position < m.startAt - 30 then return
+        if position < m.startAt - 30
+            ' A video loaded ahead should already start in the right place. If not, jump there once.
+            if m.isPrepared
+                m.isPrepared = false
+                m.video.seek = m.startAt
+            end if
+            return
+        end if
         settle()
     end if
     m.lastPosition = position
@@ -89,7 +169,7 @@ sub settle()
     m.isSettled = true
     m.settleTimer.control = "stop"
     m.loading.visible = false
-    print "[HomeCinema] Player: started in "; m.clock.TotalMilliseconds() / 1000; "s, resumed: "; (m.startAt > 0)
+    print "[HomeCinema] Player: started in "; m.clock.TotalMilliseconds() / 1000; "s, resumed: "; (m.startAt > 0); " path: "; m.pathIndex
 end sub
 
 sub onSettleTimeout()

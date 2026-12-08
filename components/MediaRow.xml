@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- One sideways row of cards. Has only as many cards as fit on screen plus one each side, and reuses them. -->
+<!-- One sideways row of cards. Has only as many cards as fit on screen plus a few at the sides, and reuses them. -->
 <component name="MediaRow" extends="Group">
     <interface>
         <function name="showRow" />
@@ -11,8 +11,9 @@
         <Label id="heading" translation="[302, 0]" color="0xFFFFFFFF" font="font:MediumSystemFont" />
         <Rectangle id="line" height="1" color="0xFFFFFF1F" />
         <Group id="strip" />
-        <Animation id="slide" duration="0.14" easeFunction="outCubic">
+        <Animation id="slide" easeFunction="outCubic">
             <Vector2DFieldInterpolator id="slidePath" key="[0.0, 1.0]" keyValue="[ [0, 0], [0, 0] ]" fieldToInterp="strip.translation" />
         </Animation>
+        <Timer id="prepareTimer" duration="0.12" />
     </children>
 </component>

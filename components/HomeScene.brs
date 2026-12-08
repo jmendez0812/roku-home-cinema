@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["remote", "homeView", "libraryView", "settingsView", "sidebar", "detailsView", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "holdTimer", "fade", "fadePath", "scanTask", "stateTask"]
+    for each id in ["remote", "homeView", "libraryView", "settingsView", "sidebar", "detailsView", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "holdTimer", "scanTask", "stateTask"]
         m[id] = m.top.findNode(id)
     end for
     m.sections = ["Home", "Movies", "TV Shows", "Library", "Settings"]
@@ -11,15 +11,16 @@ sub init()
     ' True when progress changed while the home screen was hidden
     m.isHomeStale = false
     m.heldKey = ""
-    m.shownView = invalid
-    m.fadingView = invalid
+    m.pressTimes = { sideways: { count: 0, total: 0, slowest: 0 }, vertical: { count: 0, total: 0, slowest: 0 }, opening: { count: 0, total: 0, slowest: 0 } }
 
     for each view in [m.homeView, m.libraryView, m.settingsView, m.detailsView]
         view.observeField("action", "onAction")
     end for
     m.player.observeField("closed", "onPlayerClosed")
     m.noticeTimer.observeField("fire", "hideNotice")
+    m.loadAheadTimer.observeField("fire", "prepareVideo")
     m.holdTimer.observeField("fire", "onHold")
+    m.holdSteps = []
     m.scanTask.observeField("status", "onScanStatus")
     m.scanTask.observeField("library", "onLibrary")
     m.stateTask.observeField("entries", "onEntries")
@@ -72,6 +73,7 @@ end sub
 
 sub clearLibrary()
     m.library = invalid
+    stopPreparing()
     m.isDetailsOpen = false
     m.isSidebarOpen = false
     m.section = 0
@@ -92,7 +94,10 @@ sub onEntries(event as object)
 end sub
 
 sub refreshProgress()
-    if m.isDetailsOpen then m.detailsView.callFunc("setEntry", entryFor(m.detailsItem))
+    if m.isDetailsOpen
+        m.detailsView.callFunc("setEntry", entryFor(m.detailsItem))
+        m.loadAheadTimer.control = "start"
+    end if
     if m.isHomeStale and m.library <> invalid
         m.isHomeStale = false
         m.homeView.callFunc("setEntries", m.entries)
@@ -133,23 +138,6 @@ sub showScreen()
         view.visible = isCurrent
         view.callFunc("setActive", (isCurrent and not m.isSidebarOpen))
     end for
-
-    if current = invalid
-        m.shownView = invalid
-    else if m.shownView = invalid or not m.shownView.isSameNode(current)
-        fadeIn(current)
-    end if
-end sub
-
-sub fadeIn(view as object)
-    m.fade.control = "stop"
-    ' An unfinished fade must not leave the last screen half visible.
-    if m.fadingView <> invalid then m.fadingView.opacity = 1
-    m.fadingView = view
-    m.shownView = view
-    view.opacity = 0
-    m.fadePath.fieldToInterp = view.id + ".opacity"
-    m.fade.control = "start"
 end sub
 
 sub openSection(index as integer)
@@ -158,8 +146,6 @@ sub openSection(index as integer)
         m.section = index
         if currentSectionView().isSameNode(m.libraryView)
             m.libraryView.callFunc("openSection", m.sections[index], m.library)
-            ' Movies, TV Shows and Library share one screen, so ask for the fade again.
-            m.shownView = invalid
         end if
     end if
     showScreen()
@@ -182,6 +168,7 @@ sub onAction(event as object)
         m.isDetailsOpen = true
         m.detailsView.callFunc("openItem", action.item, entryFor(action.item))
         showScreen()
+        m.loadAheadTimer.control = "start"
     else if action.name = "album"
         showNotice("Photo albums come in a later version")
     else if action.name = "rescan"
@@ -195,13 +182,29 @@ end sub
 sub playItem(item as object, fromStart as boolean)
     stopHold()
     hideNotice()
+    m.loadAheadTimer.control = "stop"
     startAt = 0
-    entry = entryFor(item)
-    ' A few seconds earlier helps to pick up the story again.
-    if entry <> invalid and not fromStart then startAt = entry.position - 5
+    if not fromStart then startAt = resumePosition(item)
     m.player.visible = true
     showScreen()
     m.player.request = { item: item, startAt: startAt }
+end sub
+
+function resumePosition(item as object) as integer
+    entry = entryFor(item)
+    if entry = invalid then return 0
+    ' A few seconds earlier helps to pick up the story again.
+    return entry.position - 5
+end function
+
+' Loads the open title in the background, so Play or Resume starts sooner.
+sub prepareVideo()
+    if m.isDetailsOpen and not m.player.visible then m.player.callFunc("prepareVideo", m.detailsItem, resumePosition(m.detailsItem))
+end sub
+
+sub stopPreparing()
+    m.loadAheadTimer.control = "stop"
+    if not m.player.visible then m.player.callFunc("cancelPrepared")
 end sub
 
 sub onPlayerClosed()
@@ -248,24 +251,60 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if key = "up" or key = "down" or key = "left" or key = "right"
         m.heldKey = key
-        m.holdTimer.duration = 0.3
+        m.holdClock = CreateObject("roTimespan")
+        m.holdTimer.duration = 0.25
         m.holdTimer.control = "start"
     end if
-    return handleKey(key, false)
+    return timedKey(key, false)
 end function
 
 sub onHold()
     if m.heldKey = "" then return
-    handleKey(m.heldKey, true)
+    m.holdSteps.Push(m.holdClock.TotalMilliseconds())
+    timedKey(m.heldKey, true)
     if m.heldKey = "" then return
-    m.holdTimer.duration = 0.09
+    m.holdTimer.duration = 0.06
     m.holdTimer.control = "start"
 end sub
 
+' Logs whether a held arrow slows down. Unlike the times below, this includes the TV's drawing.
+' Each step should take about 60 ms.
+sub logHold()
+    steps = m.holdSteps
+    last = steps.Count() - 1
+    if last >= 16
+        print "[HomeCinema] Remote: held "; last; " steps, first 8 took "; (steps[8] - steps[0]) / 8; " ms each, last 8 took "; (steps[last] - steps[last - 8]) / 8; " ms each"
+    end if
+    m.holdSteps = []
+end sub
+
 sub stopHold()
+    logHold()
     m.heldKey = ""
     m.holdTimer.control = "stop"
 end sub
+
+' Logs how long our code takes for arrows, and for OK and Back, 20 at a time. Drawing on the TV comes on top of this.
+function timedKey(key as string, isRepeat as boolean) as boolean
+    timer = CreateObject("roTimespan")
+    isHandled = handleKey(key, isRepeat)
+    name = ""
+    if key = "left" or key = "right" then name = "sideways"
+    if key = "up" or key = "down" then name = "vertical"
+    if key = "OK" or key = "back" then name = "opening"
+    if name = "" then return isHandled
+
+    spent = timer.TotalMilliseconds()
+    times = m.pressTimes[name]
+    times.count = times.count + 1
+    times.total = times.total + spent
+    if spent > times.slowest then times.slowest = spent
+    if times.count = 20
+        print "[HomeCinema] Remote: "; name; " average "; times.total / 20; " ms, slowest "; times.slowest; " ms"
+        m.pressTimes[name] = { count: 0, total: 0, slowest: 0 }
+    end if
+    return isHandled
+end function
 
 ' Returns false only when the TV should act on the press itself. For Back, that closes the app.
 function handleKey(key as string, isRepeat as boolean) as boolean
@@ -293,6 +332,7 @@ function handleKey(key as string, isRepeat as boolean) as boolean
     if key = "back"
         if m.isDetailsOpen
             m.isDetailsOpen = false
+            stopPreparing()
             showScreen()
             m.detailsView.callFunc("closeItem")
         else if m.section > 0

@@ -30,12 +30,11 @@
             <Label id="noticeText" width="700" height="66" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" font="font:SmallSystemFont" />
         </Group>
 
-        <Animation id="fade" duration="0.15" easeFunction="outQuad">
-            <FloatFieldInterpolator id="fadePath" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="homeView.opacity" />
-        </Animation>
         <Timer id="noticeTimer" duration="3" />
+        <!-- Lets the details screen appear before its video starts loading -->
+        <Timer id="loadAheadTimer" duration="0.3" />
         <!-- Repeats an arrow that is held down -->
-        <Timer id="holdTimer" duration="0.3" />
+        <Timer id="holdTimer" duration="0.25" />
         <ScanTask id="scanTask" />
         <StateTask id="stateTask" />
     </children>
