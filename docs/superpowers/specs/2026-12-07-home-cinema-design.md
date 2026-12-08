@@ -1,6 +1,6 @@
 # Home Cinema: design and milestone plan
 
-Status: approved 2026-12-07; milestones 1 to 3 tested on the TV. "Home Cinema" is a working name.
+Status: approved 2026-12-07; milestones 1 to 4 tested on the TV. "Home Cinema" is a working name.
 
 ## What this is
 
@@ -100,8 +100,11 @@ Based on the owner's reference image, with speed put first.
 +----+-------------------------------------------+-----------------+
 ```
 
-- Empty tabs are hidden. Continue Watching joins the right panel in milestone 4.
-- Deep blue and purple background, dark rounded panels, purple-to-coral accent for the active tab and focus.
+- Empty tabs are hidden. Continue Watching sits above Recently Added when something has been started.
+- The large card has Watch, or Resume and Start over. OK on a tile plays or resumes straight away.
+- Movement follows the layout: tabs, card and tiles from top to bottom, with the icons left and the lists right.
+  Coming back from a side returns to where you were. Back goes to the tabs, and Back on the tabs closes the app.
+- Deep blue background, navy rounded panels, purple-to-coral accent for the active tab and focus.
 - No live blur, masks or shadows. Panels are part of one background picture, and rounded corners are small
   overlays in the panel's colour. Only the open tab's tiles exist, and pictures load at display size.
 
@@ -198,4 +201,6 @@ converting movies, and publishing to the Roku store.
 - Guessing Movies and TV Series from file names outside the known folders
 - Videos count as finished at 95% and then leave Continue Watching
 - Playback position is saved every 30 seconds, and on pause and exit
+- Positions under 30 seconds and videos under 2 minutes are not remembered
+- Roku has one caption setting for the whole TV, so turning subtitles on or off also affects other apps
 - Playback comes before the admin pages, so the app is useful sooner

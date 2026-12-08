@@ -74,7 +74,7 @@ function CategoryFor(topFolder as string) as string
     return "other"
 end function
 
-' folder: { path, videos: [{ name, size, added }], images: [name] }
+' folder: { path, videos: [{ name, size, added }], images: [name], subtitles: [name] }
 ' info:   contents of info.json, or invalid
 ' Returns { videos: [item], album: item or invalid }.
 function BuildFolder(folder as object, root as string, info as object, maxYear as integer) as object
@@ -145,6 +145,7 @@ function BuildFolder(folder as object, root as string, info as object, maxYear a
             path: folder.path + file.name, size: file.size, added: file.added
             poster: TakeImage(images, posterNames, folder.path)
             backdrop: TakeImage(images, backdropNames, folder.path)
+            subtitles: SubtitlesFor(base, folder.subtitles, folder.path, onlyVideo)
         }
         if onlyVideo then ApplyInfo(item, info)
         videos.Push(item)

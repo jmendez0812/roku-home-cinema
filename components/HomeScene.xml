@@ -2,11 +2,12 @@
 <component name="HomeScene" extends="Scene">
     <script type="text/brightscript" uri="HomeScene.brs" />
     <children>
-        <Rectangle width="1920" height="1080" color="0x0F0D22FF" />
+        <Rectangle width="1920" height="1080" color="0x081226FF" />
         <HomeView id="homeView" />
+        <PlayerView id="player" visible="false" />
         <TestScreen id="testScreen" visible="false" />
         <Group id="notice" translation="[560, 960]" visible="false">
-            <Rectangle width="800" height="72" color="0x2E2A57FF" />
+            <Rectangle width="800" height="72" color="0x20365FFF" />
             <Label
                 id="noticeText"
                 width="800"
@@ -18,5 +19,6 @@
         </Group>
         <Timer id="noticeTimer" duration="3" />
         <ScanTask id="scanTask" />
+        <StateTask id="stateTask" />
     </children>
 </component>

@@ -1,0 +1,50 @@
+' Tests watch progress and track names. Started by scanner.test.mjs.
+sub Main()
+    entries = {}
+    result = ApplyProgress(entries, { id: "a", position: 600, duration: 6000 }, 100, 3)
+    check("saved", result.written, "a")
+    check("round trip", DecodeProgress(EncodeProgress(entries.a)).position, 600)
+    ApplyProgress(entries, { id: "b", position: 700, duration: 0 }, 50, 3)
+    check("newest first despite a wrong clock", NewestProgress(entries).Join(","), "b,a")
+    ApplyProgress(entries, { id: "a", position: 900, duration: 6000 }, 50, 3)
+    check("watching again moves it up", NewestProgress(entries).Join(","), "a,b")
+    ApplyProgress(entries, { id: "c", position: 99, duration: 6000 }, 200, 3)
+    result = ApplyProgress(entries, { id: "d", position: 99, duration: 6000 }, 201, 3)
+    check("oldest dropped when full", result.deleted.Join(","), "b")
+    check("limit kept", entries.Count(), 3)
+    result = ApplyProgress(entries, { id: "a", position: 5700, duration: 6000 }, 300, 3)
+    check("finished is removed", result.deleted.Join(","), "a")
+    result = ApplyProgress(entries, { id: "zz", position: 5, duration: 6000 }, 300, 3)
+    check("barely started is ignored", result.deleted.Count() + Len(result.written), 0)
+    check("short clip ignored", IsWorthKeeping(40, 60), false)
+    check("damaged entry", DecodeProgress("12,x") = invalid, true)
+    check("empty entry", DecodeProgress("") = invalid, true)
+    check("minutes left", TimeLeftText({ position: 4500, duration: 7200 }), "45 min left")
+    check("hours left", TimeLeftText({ position: 60, duration: 7200 }), "1h 59m left")
+
+    found = SubtitlesFor("Film (2020)", ["Film (2020).srt", "film (2020).EN.srt", "Film (2020).fra.forced.vtt", "Film (2020) 2.srt"], "ext1:/M/", false)
+    check("own subtitles only", found.Count(), 3)
+    languages = []
+    for each track in found
+        languages.Push(track.Language + ":" + track.Description)
+    end for
+    languages.Sort()
+    check("languages", languages.Join(","), "eng:Subtitle file,fre:forced,und:Subtitle file")
+    found = SubtitlesFor("Film", ["English.srt"], "ext1:/M/", true)
+    check("only video takes all", found[0].TrackName, "ext1:/M/English.srt")
+
+    check("track language", TrackLabel("fra", "", 1), "French")
+    check("track note", TrackLabel("eng", "Commentary", 1), "English - Commentary")
+    check("track not repeated", TrackLabel("eng", "English (SDH)", 1), "English (SDH)")
+    check("unknown track", TrackLabel("und", invalid, 3), "Track 3")
+    check("missing language", TrackLabel(invalid, "Director", 3), "Director")
+    print "FINISHED"
+end sub
+
+sub check(name as string, actual as dynamic, expected as dynamic)
+    if actual = expected
+        print "ok " + name
+    else
+        print "NOT OK " + name + ": got "; actual; " expected "; expected
+    end if
+end sub

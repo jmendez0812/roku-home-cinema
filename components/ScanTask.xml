@@ -6,6 +6,8 @@
         <field id="status" type="assocarray" alwaysNotify="true" />
         <!-- Set just before library: one row of recently added videos, or none -->
         <field id="recent" type="node" alwaysNotify="true" />
+        <!-- Set just before library: { videoId: [tab, position] } -->
+        <field id="places" type="assocarray" alwaysNotify="true" />
         <!-- One child per tab, each holding a single row. Set once per finished scan. -->
         <field id="library" type="node" alwaysNotify="true" />
         <!-- Every video found, for the test screen: [{ path, size }] -->
@@ -15,5 +17,6 @@
     <script type="text/brightscript" uri="pkg:/source/media.brs" />
     <script type="text/brightscript" uri="pkg:/source/scanner.brs" />
     <script type="text/brightscript" uri="pkg:/source/library.brs" />
+    <script type="text/brightscript" uri="pkg:/source/tracks.brs" />
     <script type="text/brightscript" uri="ScanTask.brs" />
 </component>

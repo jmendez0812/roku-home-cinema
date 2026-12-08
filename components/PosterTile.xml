@@ -14,7 +14,7 @@
         <!-- Rounds the corners by covering them in the panel's colour. -->
         <Poster id="cover" />
         <Label id="titleLabel" wrap="true" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
-        <Label id="captionLabel" color="0xB5B0D0FF" font="font:SmallestSystemFont" />
+        <Label id="captionLabel" color="0xA9BAD6FF" font="font:SmallestSystemFont" />
         <Poster id="ring" opacity="0" />
     </children>
 </component>

@@ -17,7 +17,7 @@ sub Main()
     movie = BuildFolder({
         path: "ext1:/Movies/Example Film (2020)/"
         videos: [{ name: "movie_final.mkv", size: 9, added: 50 }]
-        images: ["Poster.JPG", "fanart.png", "extra.jpg"]
+        images: ["Poster.JPG", "fanart.png", "extra.jpg"], subtitles: ["en.srt"]
     }, "ext1:/", { title: " Better Title ", year: "bad", description: 5 }, 2027)
     item = movie.videos[0]
     check("info title", item.title, "Better Title")
@@ -25,17 +25,18 @@ sub Main()
     check("bad description ignored", item.description, "")
     check("poster", item.poster, "ext1:/Movies/Example Film (2020)/Poster.JPG")
     check("backdrop", item.backdrop, "ext1:/Movies/Example Film (2020)/fanart.png")
+    check("subtitle file found", item.subtitles.Count(), 1)
     check("no album in Movies", movie.album = invalid, true)
 
     loose = BuildFolder({
-        path: "ext1:/Movies/", images: ["poster.jpg", "One (2001).jpg"]
+        path: "ext1:/Movies/", images: ["poster.jpg", "One (2001).jpg"], subtitles: []
         videos: [{ name: "One (2001).mkv", size: 1, added: 10 }, { name: "The Two (2002).mkv", size: 1, added: 30 }]
     }, "ext1:/", invalid, 2027)
     check("own poster", loose.videos[0].poster, "ext1:/Movies/One (2001).jpg")
     check("shared poster not used", loose.videos[1].poster, "")
 
     trip = BuildFolder({
-        path: "ext1:/Family Videos/2024/Beach_Trip/", images: ["b.jpg", "a.jpg", "clip1.jpg"]
+        path: "ext1:/Family Videos/2024/Beach_Trip/", images: ["b.jpg", "a.jpg", "clip1.jpg"], subtitles: []
         videos: [{ name: "clip1.mp4", size: 1, added: 20 }, { name: "clip2.mp4", size: 1, added: 0 }]
     }, "ext1:/", invalid, 2027)
     check("family caption", trip.videos[0].caption, "2024  /  Beach Trip")
@@ -43,9 +44,9 @@ sub Main()
     check("album cover", trip.album.poster, "ext1:/Family Videos/2024/Beach_Trip/a.jpg")
 
     older = BuildFolder({
-        path: "ext1:/Family Videos/2023/Park/", images: [], videos: [{ name: "x.mp4", size: 1, added: 5 }]
+        path: "ext1:/Family Videos/2023/Park/", images: [], subtitles: [], videos: [{ name: "x.mp4", size: 1, added: 5 }]
     }, "ext1:/", invalid, 2027)
-    atRoot = BuildFolder({ path: "ext1:/", images: ["z.jpg"], videos: [{ name: "Loose.mkv", size: 1, added: 0 }] }, "ext1:/", invalid, 2027)
+    atRoot = BuildFolder({ path: "ext1:/", images: ["z.jpg"], subtitles: [], videos: [{ name: "Loose.mkv", size: 1, added: 0 }] }, "ext1:/", invalid, 2027)
     check("root video", atRoot.videos[0].category, "movies")
     check("root album", atRoot.album.title, "Photos on this drive")
 
@@ -55,7 +56,7 @@ sub Main()
     videos.Append(older.videos)
     videos.Append(trip.videos)
     spot = BuildFolder({
-        path: "ext1:/Files/Stuff/", images: []
+        path: "ext1:/Files/Stuff/", images: [], subtitles: []
         videos: [
             { name: "Show.Name.S01E10.1080p.mkv", size: 1, added: 0 }, { name: "Show Name - s1e2.mp4", size: 1, added: 0 }
             { name: "Plain Film.mkv", size: 1, added: 0 }, { name: "Film.2011.720p.mp4", size: 1, added: 0 }

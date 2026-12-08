@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- One line in the Recently Added list: small picture, title and details. -->
+<!-- One line in the panel on the right: small picture, title, details and how much was watched. -->
 <component name="RecentItem" extends="Group">
     <interface>
         <field id="itemContent" type="node" onChange="onContent" />
@@ -17,8 +17,10 @@
             loadHeight="76"
             loadDisplayMode="scaleToZoom" />
         <Poster translation="[10, 10]" width="120" height="76" uri="pkg:/images/tile_small.png" />
-        <Label id="titleLabel" translation="[148, 10]" width="284" height="40" vertAlign="center" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont" />
-        <Label id="detailLabel" translation="[148, 48]" width="284" height="36" vertAlign="center" color="0xB5B0D0FF" font="font:SmallestSystemFont" />
+        <Label id="titleLabel" translation="[148, 5]" width="284" height="40" vertAlign="center" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont" />
+        <Label id="detailLabel" translation="[148, 41]" width="284" height="36" vertAlign="center" color="0xA9BAD6FF" font="font:SmallestSystemFont" />
+        <Rectangle id="track" translation="[148, 82]" width="284" height="4" color="0x2C456FFF" visible="false" />
+        <Rectangle id="bar" translation="[148, 82]" width="0" height="4" color="0xFF7A6BFF" visible="false" />
         <Poster id="ring" width="448" height="96" uri="pkg:/images/ring_recent.png" opacity="0" />
     </children>
 </component>

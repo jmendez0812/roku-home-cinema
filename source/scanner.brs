@@ -3,7 +3,7 @@
 ' fs    roFileSystem, or a stand-in during tests
 ' root  for example "ext1:/"
 ' sink  receives results: OnFolder(folder), OnProgress(totals), ShouldStop()
-'       folder is { path, videos: [{ name, size, added }], images: [name], hasInfo }
+'       folder is { path, videos: [{ name, size, added }], images: [name], subtitles: [name], hasInfo }
 function ScanDrive(fs as object, root as string, sink as object) as object
     maxDepth = 12
 
@@ -26,7 +26,7 @@ function ScanDrive(fs as object, root as string, sink as object) as object
         if names = invalid
             totals.unreadable = totals.unreadable + 1
         else
-            found = { path: folder.path, videos: [], images: [], hasInfo: false }
+            found = { path: folder.path, videos: [], images: [], subtitles: [], hasInfo: false }
             ' Installed programs are full of icons that aren't family photos. Their videos still count.
             isProgram = folder.isProgram or HasProgramFiles(names)
             for each name in names
@@ -39,6 +39,7 @@ function ScanDrive(fs as object, root as string, sink as object) as object
                     end if
                 else if kind = "subtitle"
                     totals.subtitles = totals.subtitles + 1
+                    found.subtitles.Push(name)
                 else if LCase(name) = "info.json"
                     found.hasInfo = true
                 else if not ShouldSkipFolder(name)

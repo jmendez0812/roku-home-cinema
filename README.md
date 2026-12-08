@@ -3,7 +3,7 @@
 A private Roku app that plays movies, family videos and photos from an SSD plugged into the TV.
 It is sideloaded for one family and makes no network calls.
 
-Status: milestone 3 of 9 (home screen). See the
+Status: milestone 4 of 9 (player). See the
 [design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
 
 ## First-time setup
@@ -63,6 +63,22 @@ log before sharing it.
 - For a movie in its own folder, add `poster.jpg` (tall, such as 600x900) and `backdrop.jpg` (wide, such as 1920x1080).
   If several movies share a folder, name each picture after its movie: `Title (Year).jpg` and `Title (Year)-backdrop.jpg`.
 - An optional `info.json` beside a single movie can hold `{"title": "...", "year": 2020, "description": "..."}`.
+
+- Subtitle files beside a video are offered in the player: `Title (Year).srt`, or with a language such as
+  `Title (Year).en.srt`. Subtitles inside the video need nothing extra.
+
+## Remote control
+
+| Where | Button | What it does |
+|---|---|---|
+| Home screen | OK or Play on a title | Watch, or resume where you stopped |
+| Home screen | Up from the tiles | Watch, Resume and Start over |
+| Home screen | Back | Go to the tabs; from the tabs, close the app |
+| Video | Play, Left, Right, Rewind, Fast Forward | Roku's normal playback controls |
+| Video | Down | Audio and subtitles |
+| Video | Back | Save your place and return |
+
+Your place in each video is saved on the TV, never on the SSD. Uninstalling the app erases it.
 
 ## Checks on the PC
 

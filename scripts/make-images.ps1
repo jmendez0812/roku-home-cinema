@@ -15,8 +15,8 @@ using System.Drawing.Imaging;
 using System.IO;
 
 public static class Art {
-    public static readonly Color Panel = Color.FromArgb(0x17, 0x15, 0x2E);
-    public static readonly Color Card = Color.FromArgb(0x24, 0x21, 0x45);
+    public static readonly Color Panel = Color.FromArgb(0x0E, 0x1A, 0x30);
+    public static readonly Color Card = Color.FromArgb(0x18, 0x2A, 0x4A);
     static readonly Color Purple = Color.FromArgb(0x8B, 0x4D, 0xFF);
     static readonly Color Coral = Color.FromArgb(0xFF, 0x5A, 0x4E);
 
@@ -94,7 +94,7 @@ public static class Art {
             using (var a = Accent(52, 52, 56, 56)) g.FillEllipse(a, 52, 52, 56, 56);
             Play(g, Brushes.White, 80, 80, 15);
 
-            using (var pen = new Pen(Color.FromArgb(0xD9, 0xD6, 0xEC), 4)) {
+            using (var pen = new Pen(Color.FromArgb(0xD6, 0xE2, 0xF5), 4)) {
                 // Scan again: a circle with an arrowhead
                 g.DrawArc(pen, 66, 486, 28, 28, -20, 290);
                 g.FillPolygon(new SolidBrush(pen.Color), new[] { new PointF(99, 484), new PointF(99, 500), new PointF(84, 498) });
@@ -170,6 +170,16 @@ public static class Art {
         }
     }
 
+    public static void Menu(int w, int h, string path) {
+        using (var b = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
+            using (var g = Start(b)) {
+                using (var p = Round(0, 0, w, h, 32)) using (var f = new SolidBrush(Color.FromArgb(240, Panel))) g.FillPath(f, p);
+                using (var p = Round(1, 1, w - 2, h - 2, 31)) using (var pen = new Pen(Color.FromArgb(46, 255, 255, 255), 2)) g.DrawPath(pen, p);
+            }
+            b.Save(path, ImageFormat.Png);
+        }
+    }
+
     public static void WhiteRing(int w, int h, string path) {
         using (var b = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
             using (var g = Start(b)) using (var pen = new Pen(Color.White, 4)) using (var p = Round(2, 2, w - 4, h - 4, h / 2f - 2)) g.DrawPath(pen, p);
@@ -191,11 +201,11 @@ public static class Art {
 }
 '@
 
-$base = [double[]](11, 10, 28)
+$base = [double[]](5, 13, 30)
 $glows = [double[][]]@(
-    [double[]](0.12, 0.1, 0.55, 48, 36, 128),
-    [double[]](0.95, 0.15, 0.5, 92, 34, 112),
-    [double[]](0.6, 1.05, 0.5, 26, 50, 128)
+    [double[]](0.12, 0.1, 0.55, 16, 66, 152),
+    [double[]](0.95, 0.15, 0.5, 8, 88, 142),
+    [double[]](0.6, 1.05, 0.5, 14, 52, 136)
 )
 function New-Page([int]$Width, [int]$Height) { [Art]::Glow($Width, $Height, $base, $glows) }
 function Out([string]$Name) { Join-Path $out $Name }
@@ -211,18 +221,19 @@ function Out([string]$Name) { Join-Path $out $Name }
 [Art]::Ring(448, 96, 20, 5, (Out 'ring_recent.png'))
 [Art]::Ring(68, 68, 34, 5, (Out 'ring_round.png'))
 [Art]::Pill(220, 56, (Out 'tab_active.png'))
+[Art]::Menu(1260, 600, (Out 'menu.png'))
 [Art]::WhiteRing(220, 56, (Out 'tab_focus.png'))
 
 # Stand-ins for titles without a picture
 $stand = @(
-    @(58, 32, 120, 255, 98, 92), @(22, 48, 112, 112, 84, 240),
-    @(18, 72, 92, 60, 160, 190), @(92, 28, 84, 250, 140, 80)
+    @(20, 46, 104, 255, 110, 96), @(14, 50, 112, 60, 140, 250),
+    @(18, 72, 92, 60, 160, 190), @(30, 44, 76, 250, 170, 90)
 )
 for ($i = 0; $i -lt 4; $i++) {
     $c = $stand[$i]
     $image = [Art]::Glow(480, 320, [double[]]($c[0], $c[1], $c[2]), [double[][]]@(
         [double[]](0.9, 0.05, 0.6, ($c[3] * 0.75), ($c[4] * 0.75), ($c[5] * 0.75)),
-        [double[]](0.1, 1.0, 0.6, 18, 16, 44)))
+        [double[]](0.1, 1.0, 0.6, 8, 18, 40)))
     [Art]::Jpeg($image, (Out "art$($i + 1).jpg"), 90)
 }
 

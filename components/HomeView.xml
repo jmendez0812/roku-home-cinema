@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
     The home screen: category tabs, a large card for the focused title, one row of tiles,
-    and recently added videos on the right. Panels are part of home.jpg, drawn by
+    and started and recently added videos on the right. Panels are part of home.jpg, drawn by
     scripts/make-images.ps1, so positions here must match that script.
 -->
 <component name="HomeView" extends="Group">
     <interface>
         <field id="scanTask" type="node" onChange="onScanTask" />
-        <!-- The chosen item's ContentNode -->
-        <field id="selected" type="node" alwaysNotify="true" />
+        <field id="stateTask" type="node" onChange="onStateTask" />
+        <!-- { item: ContentNode, startAt: seconds } -->
+        <field id="playRequest" type="assocarray" alwaysNotify="true" />
+        <field id="albumSelected" type="node" alwaysNotify="true" />
         <field id="openSettings" type="boolean" alwaysNotify="true" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/source/progress.brs" />
     <script type="text/brightscript" uri="HomeView.brs" />
     <children>
         <Group id="browse" visible="false">
@@ -31,7 +34,7 @@
                 height="76"
                 horizAlign="center"
                 vertAlign="center"
-                color="0xD9D6ECFF"
+                color="0xD6E2F5FF"
                 font="font:SmallestSystemFont" />
 
             <!-- Clipped, so any picture shape fills the card without being stretched. -->
@@ -60,9 +63,19 @@
                 id="descriptionLabel"
                 width="560"
                 wrap="true"
-                maxLines="3"
-                color="0xC9C5DEFF"
+                maxLines="2"
+                color="0xC5D2E8FF"
                 font="font:SmallSystemFont" />
+
+            <Group translation="[192, 516]">
+                <Poster width="220" height="56" uri="pkg:/images/tab_active.png" />
+                <Label id="watchLabel" width="220" height="56" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+                <Group id="restartButton" translation="[244, 0]" visible="false">
+                    <Poster width="220" height="56" uri="pkg:/images/tab_focus.png" blendColor="0x55709CFF" />
+                    <Label text="Start over" width="220" height="56" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+                </Group>
+                <Poster id="buttonFocus" width="220" height="56" uri="pkg:/images/tab_focus.png" visible="false" />
+            </Group>
 
             <Label id="rowLabel" translation="[176, 650]" width="1152" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
             <RowList
@@ -79,7 +92,19 @@
                 rowFocusAnimationStyle="floatingFocus"
                 drawFocusFeedback="false" />
 
-            <Label translation="[1416, 164]" width="432" text="Recently Added" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+            <Group id="continuePanel" visible="false">
+                <Label translation="[1416, 164]" width="432" text="Continue Watching" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+                <MarkupList
+                    id="continue"
+                    translation="[1408, 220]"
+                    itemComponentName="RecentItem"
+                    itemSize="[448, 96]"
+                    itemSpacing="[0, 4]"
+                    numRows="3"
+                    vertFocusAnimationStyle="floatingFocus"
+                    drawFocusFeedback="false" />
+            </Group>
+            <Label id="recentTitle" translation="[1416, 164]" width="432" text="Recently Added" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
             <MarkupList
                 id="recent"
                 translation="[1408, 220]"
@@ -106,7 +131,7 @@
                 width="1400"
                 horizAlign="center"
                 wrap="true"
-                color="0xC9C5DEFF"
+                color="0xC5D2E8FF"
                 font="font:MediumSystemFont" />
         </Group>
 

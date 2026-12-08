@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Keeps watch progress on the TV. The only code that touches the registry; nothing is written to the drive. -->
+<component name="StateTask" extends="Task">
+    <interface>
+        <!-- { videoId: { position, duration, time } }, set after loading and after every change -->
+        <field id="entries" type="assocarray" alwaysNotify="true" />
+        <!-- { id, position, duration }. Position 0 forgets the video. -->
+        <field id="save" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/progress.brs" />
+    <script type="text/brightscript" uri="StateTask.brs" />
+</component>

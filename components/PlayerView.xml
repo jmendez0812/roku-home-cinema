@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Full-screen playback. Roku's own player handles pausing, scrubbing and preview pictures. -->
+<component name="PlayerView" extends="Group">
+    <interface>
+        <!-- { item: ContentNode, startAt: seconds } -->
+        <field id="request" type="assocarray" alwaysNotify="true" onChange="onRequest" />
+        <field id="stateTask" type="node" />
+        <field id="closed" type="boolean" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/media.brs" />
+    <script type="text/brightscript" uri="pkg:/source/library.brs" />
+    <script type="text/brightscript" uri="pkg:/source/tracks.brs" />
+    <script type="text/brightscript" uri="PlayerView.brs" />
+    <children>
+        <Video id="video" width="1920" height="1080" notificationInterval="1" visible="false" />
+
+        <!-- Covers the picture until the right place in the video is on screen. -->
+        <Group id="loading" visible="false">
+            <Poster width="1920" height="1080" uri="pkg:/images/plain.jpg" />
+            <Label
+                id="loadingTitle"
+                translation="[260, 400]"
+                width="1400"
+                horizAlign="center"
+                wrap="true"
+                maxLines="2"
+                color="0xFFFFFFFF"
+                font="font:ExtraLargeBoldSystemFont" />
+            <Label
+                id="loadingText"
+                translation="[260, 580]"
+                width="1400"
+                horizAlign="center"
+                wrap="true"
+                color="0xC5D2E8FF"
+                font="font:MediumSystemFont" />
+        </Group>
+
+        <Group id="menu" translation="[330, 420]" visible="false">
+            <Poster width="1260" height="600" uri="pkg:/images/menu.png" />
+            <Label translation="[50, 36]" text="Audio" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+            <Label translation="[660, 36]" text="Subtitles" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+            <RadioButtonList
+                id="audioList"
+                translation="[50, 110]"
+                itemSize="[550, 56]"
+                numRows="8"
+                vertFocusAnimationStyle="floatingFocus"
+                color="0xC5D2E8FF"
+                focusedColor="0xFFFFFFFF"
+                focusBitmapBlendColor="0x7A4DE8FF"
+                focusFootprintBlendColor="0x00000000"
+                font="font:SmallSystemFont"
+                focusedFont="font:SmallBoldSystemFont" />
+            <RadioButtonList
+                id="subtitleList"
+                translation="[660, 110]"
+                itemSize="[550, 56]"
+                numRows="8"
+                vertFocusAnimationStyle="floatingFocus"
+                color="0xC5D2E8FF"
+                focusedColor="0xFFFFFFFF"
+                focusBitmapBlendColor="0x7A4DE8FF"
+                focusFootprintBlendColor="0x00000000"
+                font="font:SmallSystemFont"
+                focusedFont="font:SmallBoldSystemFont" />
+        </Group>
+
+        <Timer id="settleTimer" duration="10" />
+    </children>
+</component>

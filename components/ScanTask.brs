@@ -83,6 +83,7 @@ function scanAll(fs as object, roots as object) as boolean
     print "[HomeCinema] Home rows: "; rowSummary(rows)
     m.top.videos = pathList(videos)
     m.top.recent = recentNode(built.recent)
+    m.top.places = videoPlaces(rows)
     m.top.library = libraryNode(rows)
     m.top.status = { state: "done", volumes: roots, testRoot: testRoot, totals: sum, seconds: seconds }
     return true
@@ -133,6 +134,26 @@ function libraryNode(rows as object) as object
     return root
 end function
 
+' Lets the screen find a video by its ID without searching the whole library.
+function videoPlaces(rows as object) as object
+    places = {}
+    for i = 0 to rows.Count() - 1
+        for j = 0 to rows[i].items.Count() - 1
+            if rows[i].items[j].id <> "" then places[rows[i].items[j].id] = [i, j]
+        end for
+    end for
+    return places
+end function
+
+' Based on the path within the drive and the size, so progress survives a change of USB port.
+function videoIdFor(path as string, size as dynamic) as string
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(path + "|" + size.ToStr())
+    digest = CreateObject("roEVPDigest")
+    digest.Setup("md5")
+    return Left(digest.Process(bytes), 12)
+end function
+
 function recentNode(items as object) as object
     root = CreateObject("roSGNode", "ContentNode")
     addItems(root, items)
@@ -150,6 +171,8 @@ sub addItems(parent as object, items as object)
             releaseYear: item.year, qualityText: item.quality
             posterPath: item.poster, backdropPath: item.backdrop
             artNumber: ArtNumber(item.title)
+            videoId: item.id, subtitleFiles: item.subtitles
+            detailText: "", progressPercent: 0.0
         })
     end for
 end sub
@@ -161,8 +184,15 @@ sub sinkOnFolder(folder as object)
         if text <> "" then info = ParseJson(text)
     end if
     built = BuildFolder(folder, m.root, info, m.maxYear)
+    for each item in built.videos
+        item.id = videoIdFor(Mid(item.path, Len(m.root) + 1), item.size)
+    end for
     m.videos.Append(built.videos)
-    if built.album <> invalid then m.albums.Push(built.album)
+    if built.album <> invalid
+        built.album.id = ""
+        built.album.subtitles = []
+        m.albums.Push(built.album)
+    end if
 end sub
 
 sub sinkOnProgress(totals as object)
