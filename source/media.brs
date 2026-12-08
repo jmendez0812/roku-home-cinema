@@ -45,6 +45,14 @@ function FileSize(info as object) as dynamic
     return info.size
 end function
 
+' File dates are also undocumented, so a missing or unexpected one counts as "unknown" (0).
+function DateAdded(info as object) as dynamic
+    kind = LCase(type(info.ctime))
+    if kind = "rodatetime" then return info.ctime.AsSeconds()
+    if Instr(1, kind, "int") > 0 and info.ctime > 0 then return info.ctime
+    return 0
+end function
+
 function StreamFormatFor(name as string) as string
     ext = FileExtension(name)
     if ext = "mkv" or ext = "webm" then return "mkv"

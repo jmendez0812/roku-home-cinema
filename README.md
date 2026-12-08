@@ -3,7 +3,7 @@
 A private Roku app that plays movies, family videos and photos from an SSD plugged into the TV.
 It is sideloaded for one family and makes no network calls.
 
-Status: milestone 2 of 9 (USB detection and SSD tests). See the
+Status: milestone 3 of 9 (home screen). See the
 [design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
 
 ## First-time setup
@@ -49,9 +49,16 @@ port = 8085, connection type = Telnet. Close the log window first.
 
 1. Run `npm run test-media` once. It creates small synthetic clips in `dist\ssd\_TVApp` using ffmpeg.
 2. Copy that `_TVApp` folder to the top level of the SSD, then eject the SSD and plug it into the TV.
-3. Run `.\deploy -Logs` and work down the list on the TV.
+3. Run `.\deploy -Logs`, press * on the home screen, and work down the list.
 
 The log shows results and counts, never the names of your own files.
+
+## How the SSD is read
+
+- The top folder decides the row: `Movies`, `Family Videos` or `Photos`. Videos anywhere else appear under Other Videos.
+- For a movie in its own folder, add `poster.jpg` (tall, such as 600x900) and `backdrop.jpg` (wide, such as 1920x1080).
+  If several movies share a folder, name each picture after its movie: `Title (Year).jpg` and `Title (Year)-backdrop.jpg`.
+- An optional `info.json` beside a single movie can hold `{"title": "...", "year": 2020, "description": "..."}`.
 
 ## Checks on the PC
 

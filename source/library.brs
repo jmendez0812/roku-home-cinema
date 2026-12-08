@@ -1,0 +1,227 @@
+' Turns scanned folders into titles and home screen rows. No screen code, so it can be tested on the PC.
+
+' "The.Example.2020.2160p.BluRay" becomes { title: "The Example", year: 2020, quality: "4K" }.
+function ParseMovieName(name as string, maxYear as integer) as object
+    text = ReadableName(name)
+    quality = QualityFrom(text)
+
+    ' Drop everything from the first release tag onwards.
+    tags = "2160p|1080p|1080i|720p|576p|480p|4k|uhd|blu-?ray|b[dr]rip|web-?rip|web-dl|web dl|hdtv|hdrip|dvd-?rip|remux|[xh][ .]?26[45]|hevc|hdr10|hdr"
+    cut = CreateObject("roRegex", "^(.+?)[ \(\[\-]+(?:" + tags + ")(?![a-z0-9]).*$", "i").Match(text)
+    if cut.Count() > 1 then text = cut[1]
+
+    ' A year in brackets is the safest clue. Otherwise use the last one: "1917 2019".
+    found = CreateObject("roRegex", "^(.+?) *[\(\[]((?:19|20)[0-9][0-9])[\)\]]", "").Match(text)
+    if found.Count() < 3
+        found = CreateObject("roRegex", "^(.*[^ ]) +((?:19|20)[0-9][0-9])(?: .*)?$", "").Match(text)
+    end if
+    year = 0
+    if found.Count() > 2 and Val(found[2], 10) <= maxYear
+        text = found[1]
+        year = Val(found[2], 10)
+    end if
+
+    title = CreateObject("roRegex", "[ \-\(\[]+$", "").Replace(text, "")
+    if title = "" then title = ReadableName(name)
+    return { title: title, year: year, quality: quality }
+end function
+
+' Dots become spaces only when they were clearly used instead of spaces.
+function ReadableName(name as string) as string
+    text = name.Replace("_", " ")
+    if Instr(1, text, " ") = 0 then text = text.Replace(".", " ")
+    return CreateObject("roRegex", " +", "").ReplaceAll(text, " ").Trim()
+end function
+
+function QualityFrom(text as string) as string
+    if CreateObject("roRegex", "(?:^|[^a-z0-9])(?:2160p|4k|uhd)(?![a-z0-9])", "i").IsMatch(text) then return "4K"
+    if CreateObject("roRegex", "(?:^|[^a-z0-9])1080[pi](?![a-z0-9])", "i").IsMatch(text) then return "1080p"
+    return ""
+end function
+
+function BaseName(fileName as string) as string
+    ext = FileExtension(fileName)
+    if ext = "" then return fileName
+    return Left(fileName, Len(fileName) - Len(ext) - 1)
+end function
+
+' The top folder decides. Anything else waits in "Other Videos" until it is assigned.
+function CategoryFor(topFolder as string) as string
+    names = {
+        "movies": "movies", "movie": "movies", "films": "movies"
+        "family videos": "family", "home videos": "family", "family": "family"
+        "photos": "family", "pictures": "family"
+    }
+    key = LCase(topFolder)
+    if names.DoesExist(key) then return names[key]
+    return "other"
+end function
+
+' folder: { path, videos: [{ name, size, added }], images: [name] }
+' info:   contents of info.json, or invalid
+' Returns { videos: [item], album: item or invalid }.
+function BuildFolder(folder as object, root as string, info as object, maxYear as integer) as object
+    parts = Mid(folder.path, Len(root) + 1).Tokenize("/")
+    top = ""
+    folderName = ""
+    parentName = ""
+    if parts.Count() > 0
+        top = parts[0]
+        folderName = parts[parts.Count() - 1]
+    end if
+    if parts.Count() > 2 then parentName = parts[parts.Count() - 2]
+
+    category = CategoryFor(top)
+    onlyVideo = (folder.videos.Count() = 1)
+    images = {}
+    for each name in folder.images
+        images[LCase(name)] = name
+    end for
+
+    videos = []
+    for each file in folder.videos
+        base = BaseName(file.name)
+        if category = "movies"
+            parsed = ParseMovieName(base, maxYear)
+            ' A tidy "Title (Year)" folder beats a messy file name.
+            if onlyVideo and parsed.year = 0 and parts.Count() > 1
+                fromFolder = ParseMovieName(folderName, maxYear)
+                if fromFolder.year > 0
+                    parsed.title = fromFolder.title
+                    parsed.year = fromFolder.year
+                end if
+            end if
+            caption = ""
+        else
+            parsed = { title: ReadableName(base), year: 0, quality: QualityFrom(base) }
+            caption = ReadableName(folderName)
+            if parentName <> "" then caption = ReadableName(parentName) + "  /  " + caption
+        end if
+
+        posterNames = [base, base + "-poster"]
+        backdropNames = [base + "-backdrop", base + "-fanart"]
+        if onlyVideo
+            posterNames.Append(["poster", "folder", "cover"])
+            backdropNames.Append(["backdrop", "fanart", "background"])
+        end if
+
+        item = {
+            kind: "video", category: category, folder: folder.path
+            title: parsed.title, year: parsed.year, quality: parsed.quality
+            caption: caption, description: ""
+            path: folder.path + file.name, size: file.size, added: file.added
+            poster: TakeImage(images, posterNames, folder.path)
+            backdrop: TakeImage(images, backdropNames, folder.path)
+        }
+        if onlyVideo then ApplyInfo(item, info)
+        videos.Push(item)
+    end for
+
+    album = invalid
+    if category <> "movies" and images.Count() > 0
+        names = []
+        for each key in images
+            names.Push(images[key])
+        end for
+        names.Sort()
+        title = ReadableName(folderName)
+        if title = "" then title = "Photos on this drive"
+        album = {
+            kind: "album", category: "photos", folder: folder.path
+            title: title, year: 0, quality: "", description: ""
+            caption: CountText(names.Count(), "photo"), path: folder.path, size: 0, added: 0
+            poster: folder.path + names[0], backdrop: folder.path + names[0]
+        }
+    end if
+    return { videos: videos, album: album }
+end function
+
+' Finds artwork and removes it from the list so it isn't also shown as a family photo.
+function TakeImage(images as object, names as object, folderPath as string) as string
+    for each name in names
+        for each ext in [".jpg", ".jpeg", ".png"]
+            key = LCase(name) + ext
+            if images.DoesExist(key)
+                path = folderPath + images[key]
+                images.Delete(key)
+                return path
+            end if
+        end for
+    end for
+    return ""
+end function
+
+' info.json is written by hand, so anything of the wrong type is ignored.
+sub ApplyInfo(item as object, info as object)
+    if info = invalid then return
+    if GetInterface(info, "ifAssociativeArray") = invalid then return
+    for each key in ["title", "description"]
+        value = info[key]
+        if value <> invalid and GetInterface(value, "ifString") <> invalid
+            if value.Trim() <> "" then item[key] = value.Trim()
+        end if
+    end for
+    if info.year <> invalid and GetInterface(info.year, "ifInt") <> invalid then item.year = info.year
+end sub
+
+function CountText(count as integer, noun as string) as string
+    if count = 1 then return "1 " + noun
+    return count.ToStr() + " " + noun + "s"
+end function
+
+' Ignores a leading "The", "A" or "An" when sorting.
+function SortKey(title as string) as string
+    return CreateObject("roRegex", "^(?:the|a|an) +", "").Replace(LCase(title), "")
+end function
+
+' Returns [{ title, style: "poster" or "wide", items }]. Empty rows are left out.
+function BuildRows(videos as object, albums as object) as object
+    groups = { movies: [], family: [], other: [] }
+    recent = []
+    for each item in videos
+        groups[item.category].Push(item)
+        if item.added > 0 then recent.Push(item)
+        item.sortTitle = SortKey(item.title)
+    end for
+    recent.SortBy("added", "r")
+    groups.movies.SortBy("sortTitle")
+    groups.other.SortBy("sortTitle")
+
+    rows = []
+    AddRow(rows, "Recently Added", "poster", FirstOf(recent, 20))
+    AddRow(rows, "Movies", "poster", groups.movies)
+    AddRow(rows, "Family Videos", "wide", NewestFoldersFirst(groups.family))
+    AddRow(rows, "Photos", "wide", NewestFoldersFirst(albums))
+    AddRow(rows, "Other Videos", "wide", groups.other)
+    return rows
+end function
+
+sub AddRow(rows as object, title as string, style as string, items as object)
+    if items.Count() > 0 then rows.Push({ title: title, style: style, items: items })
+end sub
+
+function FirstOf(list as object, limit as integer) as object
+    result = []
+    for each item in list
+        if result.Count() >= limit then exit for
+        result.Push(item)
+    end for
+    return result
+end function
+
+' Folders run 2025, 2024, 2023, but clips inside each stay in order.
+function NewestFoldersFirst(items as object) as object
+    byFolder = {}
+    for each item in items
+        if not byFolder.DoesExist(item.folder) then byFolder[item.folder] = []
+        byFolder[item.folder].Push(item)
+    end for
+    folders = byFolder.Keys()
+    folders.Sort("r")
+    result = []
+    for each folder in folders
+        byFolder[folder].SortBy("path")
+        result.Append(byFolder[folder])
+    end for
+    return result
+end function

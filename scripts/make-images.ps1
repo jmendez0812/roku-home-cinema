@@ -38,6 +38,25 @@ function New-Artwork([string]$Name, [int]$Width, [int]$Height, [double]$Scale) {
     Write-Host "$Name ${Width}x$Height"
 }
 
+# Blends the home screen backdrop into the page on its left and bottom edges.
+function New-Fade([int]$Width, [int]$Height) {
+    $bitmap = New-Object Drawing.Bitmap $Width, $Height, ([Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [Drawing.Graphics]::FromImage($bitmap)
+    $solid = [Drawing.ColorTranslator]::FromHtml('#0B0B0D')
+    $clear = [Drawing.Color]::FromArgb(0, $solid)
+    # Gradient boxes are slightly larger than the areas they fill, which avoids a stray edge line.
+    $w = [int]($Width * 0.6)
+    $left = New-Object Drawing.Drawing2D.LinearGradientBrush (New-Object Drawing.Rectangle -1, 0, ($w + 2), $Height), $solid, $clear, 0.0
+    $g.FillRectangle($left, 0, 0, $w, $Height)
+    $h = [int]($Height * 0.6)
+    $bottom = New-Object Drawing.Drawing2D.LinearGradientBrush (New-Object Drawing.Rectangle 0, ($Height - $h - 1), $Width, ($h + 2)), $clear, $solid, 90.0
+    $g.FillRectangle($bottom, 0, ($Height - $h), $Width, $h)
+    $bitmap.Save((Join-Path $out 'fade.png'), [Drawing.Imaging.ImageFormat]::Png)
+    $left, $bottom, $g, $bitmap | ForEach-Object { $_.Dispose() }
+    Write-Host "fade.png ${Width}x$Height"
+}
+
+New-Fade 640 360
 New-Artwork 'icon_fhd.png' 540 405 0.2
 New-Artwork 'icon_hd.png' 290 218 0.2
 New-Artwork 'splash_fhd.jpg' 1920 1080 0.12

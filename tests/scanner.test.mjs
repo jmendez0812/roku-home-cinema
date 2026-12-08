@@ -3,14 +3,16 @@ import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { buildBif } from '../scripts/bif.mjs';
 
-test('file rules and drive scan', () => {
+for (const [name, script] of [['file rules and drive scan', 'scanner'], ['titles, artwork and rows', 'library']]) {
+  test(name, () => {
   const output = execFileSync(
     process.execPath,
-    ['node_modules/@rokucommunity/brs/bin/cli.js', 'source/media.brs', 'source/scanner.brs', 'tests/scanner.brs'],
+    ['node_modules/@rokucommunity/brs/bin/cli.js', 'source/media.brs', 'source/scanner.brs', 'source/library.brs', `tests/${script}.brs`],
     { encoding: 'utf8' });
   assert.ok(!output.includes('NOT OK'), output);
   assert.ok(output.includes('FINISHED'), output);
-});
+  });
+}
 
 test('BIF index points at each frame', () => {
   const frames = [Buffer.from('first'), Buffer.from('second!')];

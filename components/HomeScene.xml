@@ -3,7 +3,20 @@
     <script type="text/brightscript" uri="HomeScene.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0B0B0DFF" />
-        <TestScreen id="testScreen" />
+        <HomeView id="homeView" />
+        <TestScreen id="testScreen" visible="false" />
+        <Group id="notice" translation="[560, 960]" visible="false">
+            <Rectangle width="800" height="72" color="0x2A2A2EF2" />
+            <Label
+                id="noticeText"
+                width="800"
+                height="72"
+                horizAlign="center"
+                vertAlign="center"
+                color="0xF4F1EAFF"
+                font="font:SmallSystemFont" />
+        </Group>
+        <Timer id="noticeTimer" duration="3" />
         <ScanTask id="scanTask" />
     </children>
 </component>

@@ -56,12 +56,16 @@ function scanAll(fs as object, roots as object) as boolean
     if testRoot <> "" then logStatFields(fs, testRoot + "plain.mkv")
     m.top.status = { state: "scanning", volumes: roots, testRoot: testRoot, totals: invalid, seconds: 0 }
 
+    videos = []
+    albums = []
+    maxYear = CreateObject("roDateTime").GetYear() + 1
     sum = { folders: 0, videos: 0, photos: 0, subtitles: 0, unsupported: 0, unreadable: 0, badSizes: 0 }
     for each root in roots
         sink = {
             top: m.top, port: m.port, roots: roots, testRoot: testRoot
             timer: timer, lastReport: 0, base: sum
-            OnVideos: sinkOnVideos, OnProgress: sinkOnProgress, ShouldStop: sinkShouldStop
+            root: root, videos: videos, albums: albums, maxYear: maxYear
+            OnFolder: sinkOnFolder, OnProgress: sinkOnProgress, ShouldStop: sinkShouldStop
         }
         totals = ScanDrive(fs, root, sink)
         if totals.stopped
@@ -71,9 +75,13 @@ function scanAll(fs as object, roots as object) as boolean
         sum = addTotals(sum, totals)
     end for
 
+    rows = BuildRows(videos, albums)
     seconds = timer.TotalMilliseconds() / 1000
     ' Counts only. Names from the family's library are never logged.
     print "[HomeCinema] USB: scan done in "; seconds; "s "; FormatJson(sum)
+    print "[HomeCinema] Home rows: "; rowSummary(rows)
+    m.top.videos = pathList(videos)
+    m.top.library = libraryNode(rows)
     m.top.status = { state: "done", volumes: roots, testRoot: testRoot, totals: sum, seconds: seconds }
     return true
 end function
@@ -82,7 +90,7 @@ end function
 sub logStatFields(fs as object, path as string)
     info = fs.Stat(path)
     if info = invalid then return
-    print "[HomeCinema] TEST stat-fields "; FormatJson(info.Keys()); " size type "; type(info.size); " sizeex type "; type(info.sizeex); " mtime type "; type(info.mtime)
+    print "[HomeCinema] TEST stat-fields "; FormatJson(info.Keys()); " size type "; type(info.size); " sizeex type "; type(info.sizeex); " ctime type "; type(info.ctime)
 end sub
 
 function addTotals(a as object, b as object) as object
@@ -93,8 +101,53 @@ function addTotals(a as object, b as object) as object
     return result
 end function
 
-sub sinkOnVideos(list as object)
-    m.top.videos = list
+function rowSummary(rows as object) as string
+    parts = []
+    for each row in rows
+        parts.Push(row.title + " " + row.items.Count().ToStr())
+    end for
+    return parts.Join(", ")
+end function
+
+function pathList(videos as object) as object
+    list = []
+    for each item in videos
+        list.Push({ path: item.path, size: item.size })
+    end for
+    return list
+end function
+
+' Built here, in the background, then handed to the screen in one go.
+function libraryNode(rows as object) as object
+    root = CreateObject("roSGNode", "ContentNode")
+    for each row in rows
+        rowNode = root.createChild("ContentNode")
+        rowNode.title = row.title
+        rowNode.addFields({ tileStyle: row.style })
+        for each item in row.items
+            node = rowNode.createChild("ContentNode")
+            node.title = item.title
+            node.description = item.description
+            ' Distinct names, because ContentNode has many built-in fields of its own.
+            node.addFields({
+                itemKind: item.kind, filePath: item.path, captionText: item.caption
+                releaseYear: item.year, qualityText: item.quality
+                posterPath: item.poster, backdropPath: item.backdrop
+            })
+        end for
+    end for
+    return root
+end function
+
+sub sinkOnFolder(folder as object)
+    info = invalid
+    if folder.hasInfo and folder.videos.Count() = 1
+        text = ReadAsciiFile(folder.path + "info.json")
+        if text <> "" then info = ParseJson(text)
+    end if
+    built = BuildFolder(folder, m.root, info, m.maxYear)
+    m.videos.Append(built.videos)
+    if built.album <> invalid then m.albums.Push(built.album)
 end sub
 
 sub sinkOnProgress(totals as object)

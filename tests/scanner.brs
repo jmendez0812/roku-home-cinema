@@ -23,7 +23,10 @@ sub Main()
     totals = ScanDrive(fs, "ext1:/", sink)
     check("videos", totals.videos, 32)
     check("videos delivered", sink.videos.Count(), 32)
-    check("largest batch", sink.largest, 25)
+    check("photos delivered", sink.images, 2)
+    check("info.json noticed", sink.infos, 1)
+    check("bad date is unknown", DateAdded({ ctime: "x" }), 0)
+    check("missing date is unknown", DateAdded({}), 0)
     check("photos", totals.photos, 2)
     check("subtitles", totals.subtitles, 1)
     check("unsupported", totals.unsupported, 1)
@@ -56,7 +59,7 @@ function pretendDrive() as object
     drive = {}
     drive["ext1:/"] = ["Movies", "Family Videos", "Photos", "_TVApp", "$RECYCLE.BIN", "Locked", "notes.txt"]
     drive["ext1:/Movies/"] = ["Folder.Named.Like.A.mkv", "broken.mkv", "old.avi"]
-    drive["ext1:/Movies/Folder.Named.Like.A.mkv/"] = ["Real Movie (2020).mkv", "Real Movie (2020).srt"]
+    drive["ext1:/Movies/Folder.Named.Like.A.mkv/"] = ["Real Movie (2020).mkv", "Real Movie (2020).srt", "info.json"]
     drive["ext1:/Family Videos/"] = many
     drive["ext1:/Photos/"] = ["a.jpg", "b.PNG"]
     return drive
@@ -75,14 +78,15 @@ end function
 
 function newSink(stopAfter as integer) as object
     return {
-        videos: [], largest: 0, asked: 0, stopAfter: stopAfter
-        OnVideos: sinkVideos, OnProgress: sinkProgress, ShouldStop: sinkStop
+        videos: [], images: 0, infos: 0, asked: 0, stopAfter: stopAfter
+        OnFolder: sinkFolder, OnProgress: sinkProgress, ShouldStop: sinkStop
     }
 end function
 
-sub sinkVideos(list as object)
-    if list.Count() > m.largest then m.largest = list.Count()
-    m.videos.Append(list)
+sub sinkFolder(folder as object)
+    m.videos.Append(folder.videos)
+    m.images = m.images + folder.images.Count()
+    if folder.hasInfo then m.infos = m.infos + 1
 end sub
 
 sub sinkProgress(totals as object)
