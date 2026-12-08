@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["backdrop", "posterFrame", "poster", "column", "titleLabel", "factsLabel", "descriptionLabel", "subtitleLabel", "progress", "bar", "buttons", "playButton", "restartButton"]
+    for each id in ["backdrop", "posterFrame", "poster", "column", "titleLabel", "factsLabel", "descriptionLabel", "audioLabel", "subtitleLabel", "progress", "bar", "buttons", "playButton", "restartButton"]
         m[id] = m.top.findNode(id)
     end for
     m.item = invalid
@@ -11,7 +11,6 @@ sub openItem(item as object, entry as dynamic)
     m.item = item
     m.titleLabel.text = item.title
     m.descriptionLabel.text = item.description
-    m.subtitleLabel.text = subtitleText(item.subtitleFiles)
 
     ' Without a poster, the text takes its place.
     m.posterFrame.visible = (item.posterPath <> "")
@@ -33,10 +32,13 @@ sub closeItem()
     m.backdrop.callFunc("clearPictures")
 end sub
 
-' Also used after watching, when the saved place has changed.
+' Also used when the saved place has changed, or when details were read from the file.
 sub setEntry(entry as dynamic)
     if m.item = invalid then return
     m.factsLabel.text = FactsText(m.item, entry)
+    m.audioLabel.text = ""
+    if m.item.audioText <> "" then m.audioLabel.text = "Audio: " + m.item.audioText
+    m.subtitleLabel.text = subtitleLine(m.item.subtitleText, m.item.subtitleFiles)
     m.playButton.text = PlayText(m.item, entry)
     m.restartButton.visible = (entry <> invalid)
     m.progress.visible = false
@@ -48,7 +50,7 @@ sub setEntry(entry as dynamic)
     updateButtons()
 
     y = 0
-    for each label in [m.titleLabel, m.factsLabel, m.descriptionLabel, m.subtitleLabel]
+    for each label in [m.titleLabel, m.factsLabel, m.descriptionLabel, m.audioLabel, m.subtitleLabel]
         if label.text <> ""
             label.translation = [0, y]
             y = y + label.boundingRect().height + 22
@@ -61,13 +63,16 @@ sub setEntry(entry as dynamic)
     m.buttons.translation = [0, y + 18]
 end sub
 
-function subtitleText(files as object) as string
-    if files = invalid or files.Count() = 0 then return ""
+' inside: languages found in the video itself
+function subtitleLine(inside as string, files as object) as string
     names = []
+    if inside <> "" then names.Push(inside)
+    if files = invalid then files = []
     for i = 0 to files.Count() - 1
-        names.Push(TrackLabel(files[i].Language, files[i].Description, i + 1))
+        names.Push(TrackLabel(files[i].Language, files[i].Description, i + 1) + " (file)")
     end for
-    return "Subtitle files: " + names.Join(", ")
+    if names.Count() = 0 then return ""
+    return "Subtitles: " + names.Join(", ")
 end function
 
 sub setActive(isActive as boolean)

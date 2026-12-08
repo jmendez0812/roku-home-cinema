@@ -38,6 +38,7 @@ sub Main()
 
     ' Library
     expectPress("down", "sidebar 1")
+    expectPress("down", "sidebar 2")
     expectPress("OK", "card Movie 1")
     expectPress("down", "card Movie 8")
     expectPress("down", "card Movie 15")
@@ -93,11 +94,15 @@ sub Main()
     release("left")
     scene.callFunc("onHold")
     expect("nothing repeats after release", "card Movie 8")
-    expectPress("left", "sidebar 1")
-    expectPress("down", "sidebar 2")
+    expectPress("left", "sidebar 2")
     expectPress("down", "sidebar 3")
+    expectPress("down", "sidebar 4")
     expectPress("right", "card Movie 1")
     expectPress("back", "button Play")
+
+    testPreviews(scene, tasks)
+    testLists(scene, state)
+    testSearch()
 
     ' Watching. Home rows started over, because progress changed while its banner was selected.
     press("down")
@@ -105,10 +110,24 @@ sub Main()
     expectPress("play", "nothing")
     check("player open", scene.findNode("player").visible, true)
     state.entries = { movie1: { position: 600, duration: 1200, time: 5 } }
-    scene.findNode("player").closed = true
+    scene.findNode("player").callFunc("onKeyEvent", "back", true)
     expect("after watching", "card Movie 1")
     press("up")
     expectPress("up", "card Movie 1")
+    ' Resting there loads the video ahead, and OK uses it
+    video = scene.findNode("player").getChild(0)
+    scene.callFunc("onRest")
+    check("Continue Watching loads ahead", video.control, "prebuffer")
+    check("no preview there", scene.findNode("preview").visible, false)
+    press("right")
+    scene.callFunc("releaseVideos")
+    check("moving on stops the loading", video.control, "stop")
+    scene.callFunc("onRest")
+    expectPress("OK", "nothing")
+    scene.callFunc("releaseVideos")
+    check("plays what Continue Watching loaded", video.content.playStart, 595)
+    check("still playing", video.control, "play")
+    scene.findNode("player").callFunc("onKeyEvent", "back", true)
     check("first row is Continue Watching", scene.findNode("homeView").callFunc("handleKey", "OK"), true)
     check("resumes 5 seconds early", scene.findNode("player").request.startAt, 595)
     state.entries = {}
@@ -124,13 +143,13 @@ sub Main()
     ' Settings
     press("back")
     press("back")
-    for i = 1 to 4
+    for i = 1 to 5
         press("down")
     end for
     expectPress("OK", "button Scan again")
     expectPress("down", "button SSD tests")
     expectPress("up", "button Scan again")
-    expectPress("left", "sidebar 4")
+    expectPress("left", "sidebar 5")
     expectPress("back", "button Play")
 
     ' Any mix of presses leaves exactly one thing highlighted.
@@ -142,9 +161,114 @@ sub Main()
         if not (key = "back" and scene.findNode("sidebar").isActive) then press(key)
         if scene.findNode("player").visible then scene.findNode("player").closed = true
         if scene.findNode("testScreen").visible then press("back")
+        if i mod 3 = 0 then scene.callFunc("onRest")
         expectHighlight("mixed press " + i.ToStr() + " " + key)
     end for
     if m.failures = 0 then print "FINISHED"
+end sub
+
+' Starts and ends on the home screen's Play button.
+sub testPreviews(scene as object, tasks as object)
+    preview = scene.findNode("preview")
+    clip = preview.getChild(1)
+    scene.callFunc("onRest")
+    check("no preview on the banner", preview.visible, false)
+    press("down")
+    scene.callFunc("onRest")
+    check("no preview without anything to show", preview.visible, false)
+
+    item = tasks.recent.getChild(0)
+    tasks.details = { recent1: { lengthSeconds: 1000, hdrText: "", qualityText: "1080p", audioText: "English", subtitleText: "" } }
+    check("details reach the item", item.lengthSeconds, 1000)
+    scene.callFunc("onRest")
+    check("preview of the movie", preview.visible, true)
+    check("preview is past the titles", clip.content.playStart, 200)
+    check("preview plays", clip.control, "play")
+    check("preview is silent", clip.mute, true)
+    clip.state = "playing"
+    check("picture makes way", preview.getChild(2).visible, false)
+    expectPress("right", "card Recent 2")
+    check("moving hides the preview", preview.visible, false)
+    scene.callFunc("releaseVideos")
+    check("moving stops the preview", clip.control, "stop")
+
+    ' HDR movies only get a picture, unless there is a clip.
+    press("left")
+    item.hdrText = "HDR10"
+    item.backdropPath = "ext1:/a.jpg"
+    scene.callFunc("onRest")
+    check("HDR shows its picture", preview.visible, true)
+    check("HDR doesn't play", clip.control, "stop")
+    item.clipPath = "ext1:/_TVApp/pictures/a.mp4"
+    scene.callFunc("onRest")
+    check("clip plays", clip.content.url, "ext1:/_TVApp/pictures/a.mp4")
+    clip.state = "finished"
+    check("picture stays after the clip", preview.visible, true)
+    scene.callFunc("onRest")
+    expectPress("OK", "button Play")
+    check("details hide the preview", preview.visible, false)
+    scene.callFunc("prepareVideo")
+    check("preview stops before the video loads", clip.control, "stop")
+    scene.callFunc("onRest")
+    check("no preview over the details", preview.visible, false)
+    press("back")
+    expectPress("back", "button Play")
+end sub
+
+sub testLists(scene as object, state as object)
+    press("left")
+    press("down")
+    press("down")
+    expectPress("OK", "card Movie 1")
+    expectPress("up", "button A to Z")
+    expectPress("up", "button A to Z")
+    expectPress("OK", "button Recently added")
+    expectPress("down", "card Movie 20")
+    expectPress("up", "button Recently added")
+    expectPress("right", "button Everything")
+    expectPress("OK", "button 4K")
+    expectPress("OK", "button Everything")
+    state.entries = { movie3: { position: 600, duration: 1200, time: 5 } }
+    expectPress("OK", "button Started")
+    expectPress("down", "card Movie 3")
+    expectPress("right", "card Movie 3")
+    state.entries = {}
+    expect("empty filter goes back to everything", "card Movie 20")
+    press("up")
+    press("left")
+    expectPress("left", "sidebar 2")
+    press("right")
+    expectPress("back", "button Play")
+end sub
+
+sub testSearch()
+    press("left")
+    press("down")
+    expectPress("OK", "key a")
+    expectPress("up", "key a")
+    expectPress("down", "key m")
+    expectPress("down", "key y")
+    expectPress("down", "key y")
+    expectPress("up", "key m")
+    press("OK")
+    press("right")
+    press("right")
+    expectPress("OK", "key o")
+    expectPress("down", "key 0")
+    expectPress("down", "card Movie 1")
+    expectPress("down", "card Movie 8")
+    expectPress("OK", "button Play")
+    expectPress("back", "card Movie 8")
+    expectPress("back", "key 0")
+    press("OK")
+    expectPress("down", "key 0")
+    for i = 1 to 10
+        press("right")
+    end for
+    expect("last key", "key Clear")
+    press("OK")
+    expectPress("up", "key Delete")
+    expectPress("back", "button Play")
 end sub
 
 sub loadDrive(tasks as object)
@@ -176,7 +300,9 @@ function list(name as string, count as integer) as object
             itemKind: "video", filePath: "ext1:/" + node.title + ".mkv", captionText: ""
             releaseYear: 2000 + i, qualityText: "4K", posterPath: "", backdropPath: ""
             artNumber: 1, videoId: LCase(name) + i.ToStr(), subtitleFiles: []
-            detailText: "", progressPercent: 0.0
+            progressPercent: 0.0, clipPath: "", genreList: [], addedAt: i
+            sortTitle: LCase(name) + Right("0" + i.ToStr(), 2), searchText: " " + LCase(node.title)
+            lengthSeconds: 0, hdrText: "", audioText: "", subtitleText: ""
         })
     end for
     return root
@@ -218,6 +344,9 @@ sub collect(node as object, found as object)
     kind = node.subtype()
     if kind = "Sidebar"
         if node.isActive then found.Push("sidebar " + node.index.ToStr())
+        return
+    else if kind = "LetterBoard"
+        if node.isActive then found.Push("key " + node.focusedKey)
         return
     else if kind = "PillButton"
         if node.isFocused then found.Push("button " + node.text)

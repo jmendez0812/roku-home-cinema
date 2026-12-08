@@ -3,11 +3,11 @@ import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { buildBif } from '../scripts/bif.mjs';
 
-for (const [name, script] of [['file rules and drive scan', 'scanner'], ['titles, artwork and rows', 'library'], ['watch progress and tracks', 'playback'], ['moving between cards', 'rows']]) {
+for (const [name, script] of [['file rules and drive scan', 'scanner'], ['titles, artwork and rows', 'library'], ['watch progress and tracks', 'playback'], ['moving between cards', 'rows'], ['search, sorting and filters', 'lists']]) {
   test(name, () => {
   const output = execFileSync(
     process.execPath,
-    ['node_modules/@rokucommunity/brs/bin/cli.js', 'source/media.brs', 'source/scanner.brs', 'source/library.brs', 'source/progress.brs', 'source/tracks.brs', 'source/rows.brs', `tests/${script}.brs`],
+    ['node_modules/@rokucommunity/brs/bin/cli.js', 'source/media.brs', 'source/scanner.brs', 'source/library.brs', 'source/progress.brs', 'source/tracks.brs', 'source/rows.brs', 'source/itemtext.brs', 'source/fileinfo.brs', 'source/lists.brs', `tests/${script}.brs`],
     { encoding: 'utf8' });
   assert.ok(!output.includes('NOT OK'), output);
   assert.ok(output.includes('FINISHED'), output);

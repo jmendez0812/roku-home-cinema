@@ -6,6 +6,8 @@ sub init()
 end sub
 
 sub watchDrives()
+    ' What was read from inside each video, by ID. Kept while the app is open, so a new scan needn't read it again.
+    m.details = {}
     fs = CreateObject("roFileSystem")
     fs.SetMessagePort(m.port)
     scanned = invalid
@@ -19,7 +21,7 @@ sub watchDrives()
                 print "[HomeCinema] USB: no drive"
                 m.top.status = { state: "waiting" }
                 scanned = current
-            else if scanAll(fs, roots)
+            else if scanAll(fs, roots) and readDetails()
                 scanned = current
             else
                 ' Interrupted by a drive change or rescan request, so start again.
@@ -64,7 +66,7 @@ function scanAll(fs as object, roots as object) as boolean
         sink = {
             top: m.top, port: m.port, roots: roots, testRoot: testRoot
             timer: timer, lastReport: 0, base: sum
-            root: root, videos: videos, albums: albums, maxYear: maxYear
+            root: root, pictures: madePictures(fs, root), videos: videos, albums: albums, maxYear: maxYear
             OnFolder: sinkOnFolder, OnProgress: sinkOnProgress, ShouldStop: sinkShouldStop
         }
         totals = ScanDrive(fs, root, sink)
@@ -75,6 +77,7 @@ function scanAll(fs as object, roots as object) as boolean
         sum = addTotals(sum, totals)
     end for
 
+    m.videos = videos
     built = BuildRows(videos, albums)
     rows = built.rows
     seconds = timer.TotalMilliseconds() / 1000
@@ -87,6 +90,50 @@ function scanAll(fs as object, roots as object) as boolean
     m.top.library = libraryNode(rows)
     m.top.status = { state: "done", volumes: roots, testRoot: testRoot, totals: sum, seconds: seconds }
     return true
+end function
+
+' Stills and clips made by the pictures command on the PC: { "id.jpg": true }
+function madePictures(fs as object, root as string) as object
+    found = {}
+    if not fs.Exists(root + "_TVApp/pictures") then return found
+    names = fs.GetDirectoryListing(root + "_TVApp/pictures/")
+    if names = invalid then return found
+    for each name in names
+        found[LCase(name)] = true
+    end for
+    print "[HomeCinema] Pictures and clips made on the PC: "; found.Count()
+    return found
+end function
+
+' Reads length, picture and tracks from each new MKV, after the library is already on screen.
+' Returns false if a drive change or rescan request came in.
+function readDetails() as boolean
+    timer = CreateObject("roTimespan")
+    found = {}
+    tried = 0
+    for each item in m.videos
+        if StreamFormatFor(item.path) = "mkv" and not m.details.DoesExist(item.id)
+            if m.port.GetMessage() <> invalid then return false
+            tried = tried + 1
+            info = ReadMkvInfo({ path: item.path, ReadAt: readFilePart })
+            if info <> invalid
+                m.details[item.id] = DetailFields(info)
+                found[item.id] = m.details[item.id]
+            end if
+            ' Leaves room for the screen and for a video that is starting.
+            sleep(10)
+        end if
+    end for
+    if tried > 0 then print "[HomeCinema] Details: read "; found.Count(); " of "; tried; " MKV files in "; timer.TotalMilliseconds() / 1000; "s"
+    if found.Count() > 0 then m.top.details = found
+    return true
+end function
+
+function readFilePart(position as longinteger, length as integer) as object
+    bytes = CreateObject("roByteArray")
+    start% = position
+    if not bytes.ReadFile(m.path, start%, length) then return invalid
+    return bytes
 end function
 
 ' Answers "does the TV give us file dates?" using our own test clip.
@@ -172,8 +219,12 @@ sub addItems(parent as object, items as object)
             posterPath: item.poster, backdropPath: item.backdrop
             artNumber: ArtNumber(item.title)
             videoId: item.id, subtitleFiles: item.subtitles
-            detailText: "", progressPercent: 0.0
+            progressPercent: 0.0, clipPath: "", genreList: item.genres, addedAt: item.added
+            sortTitle: item.sortTitle, searchText: SearchKey(item.title)
+            lengthSeconds: 0, hdrText: "", audioText: "", subtitleText: ""
         })
+        if item.clip <> invalid then node.clipPath = item.clip
+        if item.id <> "" and m.details.DoesExist(item.id) then node.update(m.details[item.id], false)
     end for
 end sub
 
@@ -186,6 +237,9 @@ sub sinkOnFolder(folder as object)
     built = BuildFolder(folder, m.root, info, m.maxYear)
     for each item in built.videos
         item.id = videoIdFor(Mid(item.path, Len(m.root) + 1), item.size)
+        ' Your own backdrop beats a still from the movie.
+        if item.backdrop = "" and m.pictures.DoesExist(item.id + ".jpg") then item.backdrop = m.root + "_TVApp/pictures/" + item.id + ".jpg"
+        if m.pictures.DoesExist(item.id + ".mp4") then item.clip = m.root + "_TVApp/pictures/" + item.id + ".mp4"
     end for
     m.videos.Append(built.videos)
     if built.album <> invalid

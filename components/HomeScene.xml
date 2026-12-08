@@ -12,8 +12,10 @@
         <Group id="remote" />
         <HomeView id="homeView" visible="false" />
         <LibraryView id="libraryView" visible="false" />
+        <SearchView id="searchView" visible="false" />
         <SettingsView id="settingsView" visible="false" />
         <Sidebar id="sidebar" visible="false" />
+        <PreviewWindow id="preview" visible="false" />
         <DetailsView id="detailsView" visible="false" />
 
         <Group id="message">
@@ -33,6 +35,10 @@
         <Timer id="noticeTimer" duration="3" />
         <!-- Lets the details screen appear before its video starts loading -->
         <Timer id="loadAheadTimer" duration="0.3" />
+        <!-- When the remote has rested on a card: a preview, or loading ahead in Continue Watching -->
+        <Timer id="restTimer" duration="0.7" />
+        <!-- Stopping a video can hold up the TV, so the highlight moves first -->
+        <Timer id="releaseTimer" duration="0.03" />
         <!-- Repeats an arrow that is held down -->
         <Timer id="holdTimer" duration="0.25" />
         <ScanTask id="scanTask" />

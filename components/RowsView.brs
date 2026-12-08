@@ -108,7 +108,19 @@ end sub
 function focusedItem() as object
     row = m.rows[m.index]
     if row = invalid then return invalid
-    return row.source.getChild(row.offset + row.column)
+    return RowItem(row, row.column)
+end function
+
+' The highlighted card and where it is on screen, or invalid.
+function focusedCard() as object
+    row = m.rows[m.index]
+    if row = invalid or not m.isActive then return invalid
+    size = CardSize(row.style)
+    return {
+        item: RowItem(row, row.column), isStarted: row.isStarted
+        centreX: 302 + (row.column - row.first) * size.stride + size.width / 2
+        centreY: row.cardTop + scrollTarget()[1] + size.height / 2
+    }
 end function
 
 function focusedRowIsStarted() as boolean

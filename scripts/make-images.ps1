@@ -230,6 +230,13 @@ public static class Artwork {
             } else if (kind == "restart") {
                 g.DrawArc(pen, 8, 8, 24, 24, -60, 300);
                 g.FillPolygon(Brushes.White, new[] { new PointF(11, 3), new PointF(13, 15), new PointF(22, 8) });
+            } else if (kind == "search") {
+                g.DrawEllipse(pen, 6, 6, 21, 21); g.DrawLine(pen, 24.5f, 24.5f, 34, 34);
+            } else if (kind == "sort") {
+                g.DrawLine(pen, 13, 7, 13, 33); g.DrawLines(pen, new[] { new PointF(7, 13), new PointF(13, 7), new PointF(19, 13) });
+                g.DrawLine(pen, 27, 7, 27, 33); g.DrawLines(pen, new[] { new PointF(21, 27), new PointF(27, 33), new PointF(33, 27) });
+            } else if (kind == "filter") {
+                g.DrawLine(pen, 6, 11, 34, 11); g.DrawLine(pen, 11, 20, 29, 20); g.DrawLine(pen, 16, 29, 24, 29);
             } else if (kind == "circle") {
                 using (var f = new SolidBrush(Color.FromArgb(120, 5, 6, 8))) g.FillEllipse(f, 2, 2, 36, 36);
                 g.DrawEllipse(pen, 2, 2, 36, 36);
@@ -292,6 +299,16 @@ public static class Artwork {
         }), "chip.png");
     }
 
+    // The preview window: a dark panel with the same blue outline as a highlighted card.
+    public static void Preview(int w, int h) {
+        Png(Paint(w + Margin * 2, h + Margin * 2, (x, y) => {
+            double d = Edge(x, y, Margin, Margin, w, h, 14);
+            double glow = d > 0 ? .5 * Math.Exp(-d * d / 60) * Clamp((Margin - d) / 5) : 0;
+            var body = Over(new double[] { 10, 13, 18 }, Clamp(.5 - d), Blue, glow);
+            return Over(new double[] { 40, 184, 255 }, Clamp(2 - Math.Abs(d)), body, body[3]);
+        }), "preview.png");
+    }
+
     public static void Menu(int w, int h) {
         Png(Paint(w, h, (x, y) => {
             double d = Edge(x, y, 0, 0, w, h, 28);
@@ -311,15 +328,19 @@ Get-ChildItem $out -File | Remove-Item
 [Artwork]::Ring(378, 200, 14, 'ring_wide.png')
 [Artwork]::Pill(240, 64, 'glass', 'button.png')
 [Artwork]::Pill(240, 64, 'bright', 'button_focus.png')
+[Artwork]::Pill(340, 64, 'glass', 'button_wide.png')
+[Artwork]::Pill(340, 64, 'bright', 'button_wide_focus.png')
+[Artwork]::Pill(66, 66, 'nav', 'key_focus.png')
 [Artwork]::Pill(200, 66, 'current', 'nav_current.png')
 [Artwork]::Pill(200, 66, 'nav', 'nav_focus.png')
 [Artwork]::HeroFade(700, 320)
 [Artwork]::DetailsFade(960, 540)
 [Artwork]::Sidebar(250, 1080, 237)
 [Artwork]::Menu(1260, 600)
+[Artwork]::Preview(528, 392)
 [Artwork]::Chip()
 [Artwork]::LogoFile()
-foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle') { [Artwork]::Icon($kind) }
+foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle', 'search', 'sort', 'filter') { [Artwork]::Icon($kind) }
 
 # Sky and light colours for the stand-in landscapes
 $scenes = @(

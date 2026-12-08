@@ -4,7 +4,7 @@ A private Roku app that plays movies, family videos and photos from an SSD plugg
 It is sideloaded for one family and makes no network calls.
 
 Status: milestones 1 to 4 of 9 are done, and the [redesign](docs/superpowers/specs/2026-12-08-nova-redesign.md) is at
-stage 1 of 4. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
+stage 2 of 4. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
 
 ## First-time setup
 
@@ -62,10 +62,22 @@ log before sharing it.
 - Pictures inside installed programs are ignored.
 - For a movie in its own folder, add `poster.jpg` (tall, such as 600x900) and `backdrop.jpg` (wide, such as 1920x1080).
   If several movies share a folder, name each picture after its movie: `Title (Year).jpg` and `Title (Year)-backdrop.jpg`.
-- An optional `info.json` beside a single movie can hold `{"title": "...", "year": 2020, "description": "..."}`.
+- An optional `info.json` beside a single movie can hold `{"title": "...", "year": 2020, "description": "...", "genres": ["Drama"]}`.
+  Genres become filters in Movies, TV Shows and Library.
+- Length, resolution, HDR, audio and subtitles are read from inside MKV files. Other formats don't show them yet.
 
 - Subtitle files beside a video are offered in the player: `Title (Year).srt`, or with a language such as
   `Title (Year).en.srt`. Subtitles inside the video need nothing extra.
+
+## Pictures and previews
+
+With the SSD plugged into this PC, run `.\pictures E`, using its letter from File Explorer. For each video this makes a
+still and a 20-second silent clip in `_TVApp\pictures` on the SSD. It needs ffmpeg and stays on this PC. Videos are only
+read, never changed. You can stop it and run it again: finished videos are skipped. Run it again after adding,
+moving or renaming videos.
+
+Rest on a title for a moment to see its preview. Without a clip, the TV plays part of an MKV itself, which starts more
+slowly. It doesn't do that for HDR movies, because the whole TV could change its picture mode. Those need the clip.
 
 ## Remote control
 
@@ -77,6 +89,9 @@ log before sharing it.
 | Other titles | OK or * | Open the details, with Play, Resume and Start over |
 | Any title | Play | Watch, or resume where you stopped |
 | Any row | Hold an arrow | Keep moving |
+| Any title | Wait a moment | Show a preview. In Continue Watching, load the video instead |
+| Movies, TV Shows, Library | Up from the first row | Sorting and filters. OK goes to the next choice |
+| Search keyboard | Instant Replay | Delete a letter |
 | Home screen | Back | Go to the top, then the sidebar, then close the app |
 | Other screens | Back | Go back |
 | Video | Play, Left, Right, Rewind, Fast Forward | Roku's normal playback controls |
@@ -105,7 +120,7 @@ manifest       app name, version, icons
 source/        start-up code
 components/    screens
 images/        icons and splash screens
-scripts/       deploy.ps1, make-images.ps1 (artwork), make-test-media.mjs (test clips)
+scripts/       deploy.ps1, make-images.ps1 (artwork), make-pictures.mjs (stills and clips), make-test-media.mjs (test clips)
 tests/         checks that run on the PC
 docs/          design and milestones
 ```

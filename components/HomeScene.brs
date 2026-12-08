@@ -1,8 +1,8 @@
 sub init()
-    for each id in ["remote", "homeView", "libraryView", "settingsView", "sidebar", "detailsView", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "holdTimer", "scanTask", "stateTask"]
+    for each id in ["remote", "homeView", "searchView", "libraryView", "settingsView", "sidebar", "detailsView", "preview", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "restTimer", "releaseTimer", "holdTimer", "scanTask", "stateTask"]
         m[id] = m.top.findNode(id)
     end for
-    m.sections = ["Home", "Movies", "TV Shows", "Library", "Settings"]
+    m.sections = ["Home", "Search", "Movies", "TV Shows", "Library", "Settings"]
     m.section = 0
     m.library = invalid
     m.entries = {}
@@ -11,18 +11,23 @@ sub init()
     ' True when progress changed while the home screen was hidden
     m.isHomeStale = false
     m.heldKey = ""
+    ' True while a preview or a video from Continue Watching may be loading
+    m.isBusyAhead = false
     m.pressTimes = { sideways: { count: 0, total: 0, slowest: 0 }, vertical: { count: 0, total: 0, slowest: 0 }, opening: { count: 0, total: 0, slowest: 0 } }
 
-    for each view in [m.homeView, m.libraryView, m.settingsView, m.detailsView]
+    for each view in [m.homeView, m.searchView, m.libraryView, m.settingsView, m.detailsView]
         view.observeField("action", "onAction")
     end for
     m.player.observeField("closed", "onPlayerClosed")
     m.noticeTimer.observeField("fire", "hideNotice")
     m.loadAheadTimer.observeField("fire", "prepareVideo")
     m.holdTimer.observeField("fire", "onHold")
+    m.restTimer.observeField("fire", "onRest")
+    m.releaseTimer.observeField("fire", "releaseVideos")
     m.holdSteps = []
     m.scanTask.observeField("status", "onScanStatus")
     m.scanTask.observeField("library", "onLibrary")
+    m.scanTask.observeField("details", "onDetails")
     m.stateTask.observeField("entries", "onEntries")
 
     m.player.stateTask = m.stateTask
@@ -64,15 +69,38 @@ sub onLibrary(event as object)
         return
     end if
 
+    stopResting()
+    releaseVideos()
     m.library = library
     m.isHomeStale = false
     m.homeView.callFunc("setLibrary", library, m.scanTask.recent, m.scanTask.places, m.entries)
-    if currentSectionView().isSameNode(m.libraryView) then m.libraryView.callFunc("openSection", m.sections[m.section], library)
+    if currentSectionView().isSameNode(m.libraryView) then m.libraryView.callFunc("openSection", m.sections[m.section], library, m.entries)
+    if currentSectionView().isSameNode(m.searchView) then m.searchView.callFunc("setLibrary", library)
     showScreen()
+end sub
+
+' Length, picture and tracks, read from the files after the library appeared.
+sub onDetails(event as object)
+    if m.library = invalid then return
+    details = event.getData()
+    lists = [m.scanTask.recent]
+    for i = 0 to m.library.getChildCount() - 1
+        lists.Push(m.library.getChild(i).getChild(0))
+    end for
+    for each list in lists
+        for each item in list.getChildren(-1, 0)
+            if item.videoId <> "" and details.DoesExist(item.videoId) then item.update(details[item.videoId], false)
+        end for
+    end for
+    m.homeView.callFunc("refreshBanner")
+    if currentSectionView().isSameNode(m.libraryView) then m.libraryView.callFunc("refresh", m.entries)
+    if m.isDetailsOpen then m.detailsView.callFunc("setEntry", entryFor(m.detailsItem))
 end sub
 
 sub clearLibrary()
     m.library = invalid
+    stopResting()
+    releaseVideos()
     stopPreparing()
     m.isDetailsOpen = false
     m.isSidebarOpen = false
@@ -101,6 +129,7 @@ sub refreshProgress()
     if m.isHomeStale and m.library <> invalid
         m.isHomeStale = false
         m.homeView.callFunc("setEntries", m.entries)
+        if currentSectionView().isSameNode(m.libraryView) then m.libraryView.callFunc("refresh", m.entries)
     end if
 end sub
 
@@ -113,7 +142,8 @@ end function
 
 function currentSectionView() as object
     if m.section = 0 then return m.homeView
-    if m.section = 4 then return m.settingsView
+    if m.section = 1 then return m.searchView
+    if m.section = 5 then return m.settingsView
     return m.libraryView
 end function
 
@@ -133,7 +163,7 @@ sub showScreen()
 
     current = invalid
     if not isCovered and hasLibrary then current = currentView()
-    for each view in [m.homeView, m.libraryView, m.settingsView, m.detailsView]
+    for each view in [m.homeView, m.searchView, m.libraryView, m.settingsView, m.detailsView]
         isCurrent = (current <> invalid and view.isSameNode(current))
         view.visible = isCurrent
         view.callFunc("setActive", (isCurrent and not m.isSidebarOpen))
@@ -145,7 +175,9 @@ sub openSection(index as integer)
     if index <> m.section
         m.section = index
         if currentSectionView().isSameNode(m.libraryView)
-            m.libraryView.callFunc("openSection", m.sections[index], m.library)
+            m.libraryView.callFunc("openSection", m.sections[index], m.library, m.entries)
+        else if currentSectionView().isSameNode(m.searchView)
+            m.searchView.callFunc("openSearch", m.library)
         end if
     end if
     showScreen()
@@ -164,9 +196,9 @@ sub onAction(event as object)
     else if action.name = "restart"
         playItem(action.item, true)
     else if action.name = "details"
-        m.detailsItem = action.item
+        m.detailsItem = libraryItem(action.item)
         m.isDetailsOpen = true
-        m.detailsView.callFunc("openItem", action.item, entryFor(action.item))
+        m.detailsView.callFunc("openItem", m.detailsItem, entryFor(m.detailsItem))
         showScreen()
         m.loadAheadTimer.control = "start"
     else if action.name = "album"
@@ -179,8 +211,17 @@ sub onAction(event as object)
     end if
 end sub
 
+' Continue Watching holds copies, which lack the details read from the file.
+function libraryItem(item as object) as object
+    place = m.scanTask.places[item.videoId]
+    if place = invalid then return item
+    return m.library.getChild(place[0]).getChild(0).getChild(place[1])
+end function
+
 sub playItem(item as object, fromStart as boolean)
     stopHold()
+    stopResting()
+    m.preview.callFunc("stopVideo")
     hideNotice()
     m.loadAheadTimer.control = "stop"
     startAt = 0
@@ -199,7 +240,9 @@ end function
 
 ' Loads the open title in the background, so Play or Resume starts sooner.
 sub prepareVideo()
-    if m.isDetailsOpen and not m.player.visible then m.player.callFunc("prepareVideo", m.detailsItem, resumePosition(m.detailsItem))
+    if not m.isDetailsOpen or m.player.visible then return
+    m.preview.callFunc("stopVideo")
+    m.player.callFunc("prepareVideo", m.detailsItem, resumePosition(m.detailsItem))
 end sub
 
 sub stopPreparing()
@@ -207,10 +250,43 @@ sub stopPreparing()
     if not m.player.visible then m.player.callFunc("cancelPrepared")
 end sub
 
+' ---- Resting on a card ----
+
+sub onRest()
+    if m.library = invalid or m.isSidebarOpen or m.isDetailsOpen or m.player.visible or m.testScreen.visible then return
+    view = currentSectionView()
+    if view.isSameNode(m.settingsView) then return
+    card = view.callFunc("focusedCard")
+    if card = invalid or card.item.itemKind = "album" then return
+    releaseVideos()
+    m.isBusyAhead = true
+    ' The TV loads one video at a time. In Continue Watching, OK plays at once, so loading that matters more.
+    if card.isStarted
+        m.player.callFunc("prepareVideo", card.item, resumePosition(card.item))
+    else
+        m.preview.callFunc("showItem", card)
+    end if
+end sub
+
+sub stopResting()
+    m.restTimer.control = "stop"
+    m.preview.visible = false
+end sub
+
+sub releaseVideos()
+    m.releaseTimer.control = "stop"
+    if not m.isBusyAhead then return
+    m.isBusyAhead = false
+    m.preview.callFunc("stopVideo")
+    ' The details screen and the player look after their own video.
+    if not m.isDetailsOpen and not m.player.visible then m.player.callFunc("cancelPrepared")
+end sub
+
 sub onPlayerClosed()
     m.player.visible = false
     refreshProgress()
     showScreen()
+    m.restTimer.control = "start"
     m.remote.setFocus(true)
     print "[HomeCinema] Player: closed, remote returned: "; m.remote.hasFocus()
 end sub
@@ -248,7 +324,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     stopHold()
-    if not press then return false
+    stopResting()
+    if not press
+        m.restTimer.control = "start"
+        return false
+    end if
+    if m.isBusyAhead then m.releaseTimer.control = "start"
     if key = "up" or key = "down" or key = "left" or key = "right"
         m.heldKey = key
         m.holdClock = CreateObject("roTimespan")

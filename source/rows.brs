@@ -1,5 +1,6 @@
 ' Sizes and movement rules for rows of cards. No screen code, so it can be tested on the PC.
 ' A row is { title, style: "poster" or "wide", source: ContentNode, offset, count, isStarted }.
+' Sorted and filtered rows have titles: [node] instead of source and offset.
 
 ' How long rows take to slide, in seconds. 0 moves them at once, which the owner's TV needs to feel quick.
 ' About 0.1 gives a short slide.
@@ -44,15 +45,22 @@ sub PlaceRows(rows as object, startY as integer, gap as integer)
 end sub
 
 ' Cuts one long list into grid rows. Only the first gets the heading.
-sub AddGridRows(rows as object, title as string, style as string, source as object, count as integer)
+sub AddGridRows(rows as object, title as string, style as string, items as object)
     size = CardSize(style).visible
-    for offset = 0 to count - 1 step size
-        amount = count - offset
-        if amount > size then amount = size
-        rows.Push({ title: title, style: style, source: source, offset: offset, count: amount, isStarted: false })
+    for offset = 0 to items.Count() - 1 step size
+        part = []
+        for i = offset to offset + size - 1
+            if i < items.Count() then part.Push(items[i])
+        end for
+        rows.Push({ title: title, style: style, titles: part, count: part.Count(), isStarted: false })
         title = ""
     end for
 end sub
+
+function RowItem(row as object, index as integer) as object
+    if row.titles <> invalid then return row.titles[index]
+    return row.source.getChild(row.offset + index)
+end function
 
 ' The scanner's section names match folder names on the drive. On screen, this one reads better as TV Shows.
 function SectionTitle(title as string) as string

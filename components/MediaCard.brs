@@ -4,6 +4,7 @@ sub init()
     end for
     m.style = ""
     m.hasArtwork = false
+    m.hasPoster = false
     m.isFocused = false
     m.picture.observeField("loadStatus", "onPictureStatus")
 end sub
@@ -43,6 +44,8 @@ sub showItem(item as object, style as string, isStarted as boolean)
         m.picture.loadingBitmapUri = standIn
         m.picture.failedBitmapUri = standIn
     end if
+    ' Posters already show their title. Other pictures, such as stills from the movie, don't.
+    m.hasPoster = (item.posterPath <> "")
     m.picture.uri = path
     updateTitle()
 end sub
@@ -80,10 +83,9 @@ sub onPictureStatus()
     if m.hasArtwork and m.picture.loadStatus = "failed" then print "[HomeCinema] One picture failed to load"
 end sub
 
-' Real posters already show their title.
 sub updateTitle()
     if m.style <> "poster" then return
-    needsTitle = (not m.hasArtwork or m.picture.loadStatus <> "ready")
+    needsTitle = (not m.hasPoster or m.picture.loadStatus <> "ready")
     m.titleLabel.visible = needsTitle
     if needsTitle
         m.mask.uri = "pkg:/images/mask_title.png"

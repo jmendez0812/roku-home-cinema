@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The search keyboard: three rows of twelve keys, each ending in Space, Delete or Clear. -->
+<component name="LetterBoard" extends="Group">
+    <interface>
+        <field id="isActive" type="boolean" value="false" onChange="update" />
+        <!-- The highlighted key, such as "a" or "Delete" -->
+        <field id="focusedKey" type="string" />
+        <function name="moveFocus" />
+        <function name="reset" />
+    </interface>
+    <script type="text/brightscript" uri="LetterBoard.brs" />
+    <children>
+        <Poster id="keyFocus" width="102" height="102" uri="pkg:/images/key_focus.png" visible="false" />
+        <Poster id="wideFocus" width="236" height="102" uri="pkg:/images/nav_focus.png" visible="false" />
+        <Group id="keys" />
+    </children>
+</component>

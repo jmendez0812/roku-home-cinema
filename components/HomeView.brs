@@ -22,6 +22,11 @@ sub setLibrary(library as object, recent as object, places as object, entries as
     buildRows()
 end sub
 
+' Shows details that were read from the files after the library appeared.
+sub refreshBanner()
+    m.banner.callFunc("setEntries", m.entries)
+end sub
+
 sub setEntries(entries as object)
     m.entries = entries
     if m.library = invalid then return
@@ -83,7 +88,7 @@ function startedItems() as object
     return content
 end function
 
-' A node can only be in one list, so this is a copy.
+' A node can only be in one list, so this is a copy with what a card and the player need.
 function startedItem(item as object, entry as object) as object
     copy = CreateObject("roSGNode", "ContentNode")
     copy.title = item.title
@@ -165,6 +170,10 @@ end sub
 function focusedItem() as object
     if m.area = "banner" then return m.banner.callFunc("currentItem")
     return m.rows.callFunc("focusedItem")
+end function
+
+function focusedCard() as object
+    return m.rows.callFunc("focusedCard")
 end function
 
 sub raiseAction(name as string, item as object)

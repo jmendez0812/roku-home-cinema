@@ -141,7 +141,7 @@ function BuildFolder(folder as object, root as string, info as object, maxYear a
         item = {
             kind: "video", category: videoCategory, order: order, folder: folder.path
             title: parsed.title, year: parsed.year, quality: parsed.quality
-            caption: caption, description: ""
+            caption: caption, description: "", genres: []
             path: folder.path + file.name, size: file.size, added: file.added
             poster: TakeImage(images, posterNames, folder.path)
             backdrop: TakeImage(images, backdropNames, folder.path)
@@ -162,7 +162,7 @@ function BuildFolder(folder as object, root as string, info as object, maxYear a
         if title = "" then title = "Photos on this drive"
         album = {
             kind: "album", category: "photos", folder: folder.path
-            title: title, year: 0, quality: "", description: ""
+            title: title, year: 0, quality: "", description: "", genres: [], sortTitle: SortKey(title)
             caption: CountText(names.Count(), "photo"), path: folder.path, size: 0, added: 0
             poster: folder.path + names[0], backdrop: folder.path + names[0]
         }
@@ -195,6 +195,13 @@ sub ApplyInfo(item as object, info as object)
             if value.Trim() <> "" then item[key] = value.Trim()
         end if
     end for
+    if info.genres <> invalid and GetInterface(info.genres, "ifArray") <> invalid
+        for each genre in info.genres
+            if genre <> invalid and GetInterface(genre, "ifString") <> invalid
+                if genre.Trim() <> "" then item.genres.Push(genre.Trim())
+            end if
+        end for
+    end if
     if info.year <> invalid and GetInterface(info.year, "ifInt") <> invalid then item.year = info.year
 end sub
 

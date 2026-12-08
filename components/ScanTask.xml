@@ -12,11 +12,16 @@
         <field id="library" type="node" alwaysNotify="true" />
         <!-- Every video found, for the test screen: [{ path, size }] -->
         <field id="videos" type="array" alwaysNotify="true" />
+        <!-- Sent after the library: { videoId: fields to set on that video } -->
+        <field id="details" type="assocarray" alwaysNotify="true" />
         <field id="rescan" type="boolean" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/source/media.brs" />
     <script type="text/brightscript" uri="pkg:/source/scanner.brs" />
     <script type="text/brightscript" uri="pkg:/source/library.brs" />
     <script type="text/brightscript" uri="pkg:/source/tracks.brs" />
+    <script type="text/brightscript" uri="pkg:/source/mkv.brs" />
+    <script type="text/brightscript" uri="pkg:/source/fileinfo.brs" />
+    <script type="text/brightscript" uri="pkg:/source/lists.brs" />
     <script type="text/brightscript" uri="ScanTask.brs" />
 </component>

@@ -16,18 +16,27 @@ sub Main()
     end for
 
     rows = []
-    AddGridRows(rows, "Movies", "poster", {}, 20)
-    AddGridRows(rows, "Other", "wide", {}, 4)
+    AddGridRows(rows, "Movies", "poster", numbers(20))
+    AddGridRows(rows, "Other", "wide", numbers(4))
     check("grid rows", rows.Count(), 4)
     check("last movie row", rows[2].count, 6)
+    check("item in a later row", RowItem(rows[2], 5), 20)
     check("heading once", rows[1].title, "")
     PlaceRows(rows, 100, 20)
     check("first cards", rows[0].cardTop, 154)
     check("second row", rows[1].cardTop, 486)
-    AddGridRows(rows, "None", "wide", {}, 0)
+    AddGridRows(rows, "None", "wide", [])
     check("empty list adds nothing", rows.Count(), 4)
     print "FINISHED"
 end sub
+
+function numbers(count as integer) as object
+    result = []
+    for i = 1 to count
+        result.Push(i)
+    end for
+    return result
+end function
 
 sub check(name as string, actual as dynamic, expected as dynamic)
     if actual = expected

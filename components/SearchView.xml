@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A keyboard with matching titles below it, updated after every letter. -->
+<component name="SearchView" extends="Group">
+    <interface>
+        <!-- { name: "play", "details" or "album", item } -->
+        <field id="action" type="assocarray" alwaysNotify="true" />
+        <function name="openSearch" />
+        <function name="setLibrary" />
+        <function name="setActive" />
+        <function name="handleKey" />
+        <function name="focusedCard" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/rows.brs" />
+    <script type="text/brightscript" uri="pkg:/source/lists.brs" />
+    <script type="text/brightscript" uri="SearchView.brs" />
+    <children>
+        <LetterBoard id="board" translation="[302, 150]" />
+        <RowsView id="rows" startY="396" anchorY="392" gap="40" />
+        <Label id="hintLabel" translation="[302, 420]" width="1300" wrap="true" lineSpacing="8" color="0x9CA3AFFF" font="font:MediumSystemFont" />
+    </children>
+</component>

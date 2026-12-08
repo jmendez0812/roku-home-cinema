@@ -7,6 +7,8 @@
         <function name="setEntries" />
         <function name="setActive" />
         <function name="handleKey" />
+        <function name="focusedCard" />
+        <function name="refreshBanner" />
     </interface>
     <script type="text/brightscript" uri="pkg:/source/progress.brs" />
     <script type="text/brightscript" uri="pkg:/source/rows.brs" />

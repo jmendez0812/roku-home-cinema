@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Every button: 240 x 64, with a glow that reaches 18 pixels further when highlighted. -->
+<!-- Every button: 240 x 64, or 340 x 64 when wide, with a glow that reaches 18 pixels further when highlighted. -->
 <component name="PillButton" extends="Group">
     <interface>
         <field id="text" type="string" onChange="onText" />
         <!-- Part of a file name, such as "play" for icon_play.png -->
         <field id="icon" type="string" onChange="onIcon" />
+        <field id="isWide" type="boolean" value="false" onChange="onWide" />
         <field id="isFocused" type="boolean" value="false" onChange="onFocused" />
     </interface>
     <script type="text/brightscript" uri="PillButton.brs" />

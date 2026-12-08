@@ -76,7 +76,7 @@ sub fillCards(start as integer, finish as integer)
             if m.shown[slot] <> i
                 m.shown[slot] = i
                 card = m.cards[slot]
-                card.callFunc("showItem", m.row.source.getChild(m.row.offset + i), m.row.style, m.row.isStarted)
+                card.callFunc("showItem", RowItem(m.row, i), m.row.style, m.row.isStarted)
                 card.translation = [i * m.size.stride, 0]
                 card.visible = true
             end if

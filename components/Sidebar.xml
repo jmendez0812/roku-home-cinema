@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="Sidebar" extends="Group">
     <interface>
-        <!-- The highlighted entry: 0 Home, 1 Movies, 2 TV Shows, 3 Library, 4 Settings -->
+        <!-- The highlighted entry: 0 Home, 1 Search, 2 Movies, 3 TV Shows, 4 Library, 5 Settings -->
         <field id="index" type="integer" value="0" onChange="update" />
         <!-- The entry whose screen is open -->
         <field id="current" type="integer" value="0" onChange="update" />
@@ -15,6 +15,6 @@
         <Poster id="currentPill" width="236" height="102" uri="pkg:/images/nav_current.png" />
         <Poster id="focusPill" width="236" height="102" uri="pkg:/images/nav_focus.png" visible="false" />
         <Group id="entries" />
-        <Label id="statusLabel" translation="[38, 680]" width="180" wrap="true" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
+        <Label id="statusLabel" translation="[38, 690]" width="180" wrap="true" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
     </children>
 </component>

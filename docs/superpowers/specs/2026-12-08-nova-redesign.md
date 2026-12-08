@@ -31,9 +31,11 @@ Ultra minimal, cinematic, slightly futuristic. The artwork is the star. Blue mar
 | Component | Job |
 |---|---|
 | HomeScene | Receives every remote press, repeats held arrows, switches screens |
-| Sidebar | Home, Movies, TV Shows, Library, Settings |
+| Sidebar | Home, Search, Movies, TV Shows, Library, Settings |
 | HomeView | FeaturedBanner above a RowsView |
-| LibraryView | Poster grid, also a RowsView |
+| LibraryView | Poster grid, also a RowsView, with sorting and filters |
+| SearchView, LetterBoard | Our own keyboard above matching titles |
+| PreviewWindow | Silent preview over a card after resting on it for 0.7 s |
 | RowsView, MediaRow, MediaCard | Rows of cards. Only cards near the screen exist, and they are reused |
 | DetailsView | Full-screen backdrop, poster, facts, Play |
 | PillButton | Every button, with one focused look |
@@ -49,7 +51,14 @@ repeats, but never jumps from the content into the sidebar.
 3. Player controls in the same style
 4. Artwork: the PC page adds posters and backdrops, and can take stills from the owner's own videos
 
+Stage 2 also gained previews, requested by the owner on 2026-12-07. The TV can't save a picture from a video, so the
+`pictures` command on the PC makes stills and clips. They are found by the same ID as saved progress.
+
 ## Limits
+
+- The TV loads one video at a time. A preview stops before anything else loads, and Continue Watching loads the real
+  video instead of a preview.
+- The TV can only jump within the first 2 GB of a file, which is enough for the details at the start of an MKV.
 
 - Rows, highlights and screens change at once, without sliding or fading: the owner tested shorter and shorter
   animations and still wanted more speed. `SlideSeconds` in `source/rows.brs` brings the slide back.

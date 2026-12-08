@@ -19,6 +19,7 @@
         <function name="handleKey" />
         <function name="goToTop" />
         <function name="focusedItem" />
+        <function name="focusedCard" />
         <function name="focusedRowIsStarted" />
     </interface>
     <script type="text/brightscript" uri="pkg:/source/rows.brs" />
