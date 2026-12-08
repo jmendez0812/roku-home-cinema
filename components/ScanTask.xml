@@ -19,6 +19,7 @@
     <script type="text/brightscript" uri="pkg:/source/media.brs" />
     <script type="text/brightscript" uri="pkg:/source/scanner.brs" />
     <script type="text/brightscript" uri="pkg:/source/library.brs" />
+    <script type="text/brightscript" uri="pkg:/source/photos.brs" />
     <script type="text/brightscript" uri="pkg:/source/tracks.brs" />
     <script type="text/brightscript" uri="pkg:/source/mkv.brs" />
     <script type="text/brightscript" uri="pkg:/source/fileinfo.brs" />

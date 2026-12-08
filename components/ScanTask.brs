@@ -64,7 +64,7 @@ function scanAll(fs as object, roots as object) as boolean
     sum = { folders: 0, videos: 0, photos: 0, subtitles: 0, unsupported: 0, unreadable: 0, badSizes: 0 }
     for each root in roots
         sink = {
-            top: m.top, port: m.port, roots: roots, testRoot: testRoot
+            fs: fs, top: m.top, port: m.port, roots: roots, testRoot: testRoot
             timer: timer, lastReport: 0, base: sum
             root: root, pictures: madePictures(fs, root), videos: videos, albums: albums, maxYear: maxYear
             OnFolder: sinkOnFolder, OnProgress: sinkOnProgress, ShouldStop: sinkShouldStop
@@ -197,10 +197,33 @@ function videoPlaces(rows as object) as object
     return places
 end function
 
+' Copies of an album's photos made on the PC, in _TVApp/photos/<id>/small and large
+sub addPhotos(album as object, fs as object, root as string)
+    copies = root + "_TVApp/photos/" + shortId("photos|" + Mid(album.path, Len(root) + 1)) + "/"
+    copied = {}
+    if fs.Exists(copies + "small")
+        names = fs.GetDirectoryListing(copies + "small/")
+        if names <> invalid
+            for each name in names
+                copied[LCase(name)] = name
+            end for
+        end if
+    end if
+    album.photos = PhotoList(album.path, album.names, copies, copied)
+    album.poster = album.photos[0].large
+    album.backdrop = album.poster
+    print "[HomeCinema] Album: "; album.photos.Count(); " photos, "; copied.Count(); " copies from the PC"
+end sub
+
 ' Based on the path within the drive and the size, so progress survives a change of USB port.
 function videoIdFor(path as string, size as dynamic) as string
+    return shortId(path + "|" + size.ToStr())
+end function
+
+' Must match scripts/drive.mjs.
+function shortId(text as string) as string
     bytes = CreateObject("roByteArray")
-    bytes.FromAsciiString(path + "|" + size.ToStr())
+    bytes.FromAsciiString(text)
     digest = CreateObject("roEVPDigest")
     digest.Setup("md5")
     return Left(digest.Process(bytes), 12)
@@ -229,6 +252,7 @@ sub addItems(parent as object, items as object)
             lengthSeconds: 0, hdrText: "", audioText: "", subtitleText: ""
         })
         if item.clip <> invalid then node.clipPath = item.clip
+        if item.photos <> invalid then node.addFields({ photoList: item.photos })
         if item.id <> "" and m.details.DoesExist(item.id) then node.update(m.details[item.id], false)
     end for
 end sub
@@ -248,6 +272,7 @@ sub sinkOnFolder(folder as object)
     if built.album <> invalid
         built.album.id = ""
         built.album.subtitles = []
+        addPhotos(built.album, m.fs, m.root)
         m.albums.Push(built.album)
     end if
 end sub

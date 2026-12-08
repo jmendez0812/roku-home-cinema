@@ -7,7 +7,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { createServer } from 'node:http';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { driveFrom, findVideos } from './make-pictures.mjs';
+import { driveFrom } from './drive.mjs';
+import { findVideos } from './make-pictures.mjs';
 
 const MAX_BYTES = 8 * 1024 * 1024;
 

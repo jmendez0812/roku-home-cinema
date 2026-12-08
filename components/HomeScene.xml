@@ -17,6 +17,7 @@
         <Sidebar id="sidebar" visible="false" />
         <PreviewWindow id="preview" visible="false" />
         <DetailsView id="detailsView" visible="false" />
+        <AlbumView id="albumView" visible="false" />
 
         <Group id="message">
             <Poster translation="[878, 360]" width="164" height="54" uri="pkg:/images/logo.png" />

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The photos of one folder as a grid, with the full-screen viewer on top. -->
+<component name="AlbumView" extends="Group">
+    <interface>
+        <!-- openAlbum(title, [{ small, large }]) -->
+        <function name="openAlbum" />
+        <function name="closeAlbum" />
+        <function name="setActive" />
+        <function name="handleKey" />
+        <field id="index" type="integer" value="0" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/photos.brs" />
+    <script type="text/brightscript" uri="AlbumView.brs" />
+    <children>
+        <Group id="albumGrid">
+            <Label id="albumTitle" translation="[120, 84]" width="1000" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+            <Label id="albumCount" translation="[1200, 98]" width="600" horizAlign="right" color="0x9CA3AFFF" font="font:SmallSystemFont" />
+            <Group id="albumTiles" />
+            <Poster id="albumRing" width="300" height="300" uri="pkg:/images/ring_photo.png" />
+        </Group>
+        <PhotoViewer id="photoViewer" visible="false" />
+    </children>
+</component>

@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { resolve } from 'node:path';
 import test from 'node:test';
 import { createAdmin, displayTitle } from '../scripts/admin.mjs';
-import { driveFrom } from '../scripts/make-pictures.mjs';
+import { driveFrom } from '../scripts/drive.mjs';
 
 const root = resolve('dist/admin-test');
 

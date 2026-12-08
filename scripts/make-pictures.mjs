@@ -1,27 +1,15 @@
 // Makes a still and a short silent clip of every video on the SSD, for the cards and previews on the TV.
-// Everything stays on this PC and the SSD. Videos are only read. The one folder written to is _TVApp\pictures.
+// Then makes fast copies of the photos, in make-photos.mjs.
+// Everything stays on this PC and the SSD. Videos are only read. Stills and clips go to _TVApp\pictures.
 // Usage: .\pictures E     (the SSD's letter)     Safe to stop and run again: finished videos are skipped.
-import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { promisify } from 'node:util';
+import { driveFrom, ffmpeg, run, SKIPPED, videoId } from './drive.mjs';
+import { copyPhotos } from './make-photos.mjs';
 
-const run = promisify(execFile);
 const VIDEO = /\.(mkv|mp4|m4v|mov|webm)$/i;
-// The same folders the TV app skips, in source/media.brs
-const SKIPPED = /^([.$].*|_tvapp|system volume information|recycler|found\.000)$/i;
 const CLIP_SECONDS = 20;
-
-// Must match videoIdFor in components/ScanTask.brs.
-export const videoId = (path, size) => createHash('md5').update(`${path}|${size}`).digest('hex').slice(0, 12);
-
-// "E", "E:" or "E:\\" becomes "E:\\". Anything else, or the Windows drive, becomes null.
-export function driveFrom(text = '') {
-  const letter = /^([a-z]):?[\\/]?$/i.exec(text)?.[1]?.toUpperCase();
-  return letter && letter !== 'C' && existsSync(`${letter}:\\`) ? `${letter}:\\` : null;
-}
 
 export function findVideos(root, folder = '', depth = 0) {
   let entries;
@@ -42,8 +30,6 @@ export function findVideos(root, folder = '', depth = 0) {
   }
   return found;
 }
-
-const ffmpeg = (...args) => run('ffmpeg', ['-hide_banner', '-nostdin', '-y', ...args], { maxBuffer: 1 << 26 });
 
 export async function makePictures(file, id, out) {
   const { stdout } = await run('ffprobe', ['-v', 'error', '-select_streams', 'V:0', '-show_entries', 'stream=color_transfer:format=duration', '-of', 'json', file]);
@@ -121,6 +107,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     try {
       await run('ffmpeg', ['-version']);
       await makeAll(root);
+      await copyPhotos(root);
       console.log('Now eject the SSD and plug it back into the TV.');
     } catch (error) {
       console.error(error.code === 'ENOENT' ? 'ffmpeg is not installed.' : `Stopped: ${error.code ?? error.message}`);

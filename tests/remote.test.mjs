@@ -39,6 +39,8 @@ test('remote control on the real screens', () => {
 
   const player = `${root}/components/PlayerView.xml`;
   writeFileSync(player, readFileSync(player, 'utf8').replace('</interface>', '<function name="onKeyEvent" /><function name="jump" /><function name="onRepeat" /><function name="onHideTimer" /></interface>'));
+  const viewer = `${root}/components/PhotoViewer.xml`;
+  writeFileSync(viewer, readFileSync(viewer, 'utf8').replace('</interface>', '<function name="loadNear" /><function name="onSlide" /><function name="showWhenReady" /></interface>'));
   const code = `${root}/components/HomeScene.brs`;
   writeFileSync(code, readFileSync(code, 'utf8').replace('m.top.signalBeacon("AppLaunchComplete")', ''));
 

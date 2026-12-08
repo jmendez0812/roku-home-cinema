@@ -3,8 +3,8 @@
 A private Roku app that plays movies, family videos and photos from an SSD plugged into the TV.
 It is sideloaded for one family and makes no network calls.
 
-Status: milestones 1 to 4 of 9 are done, and the [redesign](docs/superpowers/specs/2026-12-08-nova-redesign.md) is at
-stage 3 of 4. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
+Status: milestones 1 to 4 of 9 are done, and the [redesign](docs/superpowers/specs/2026-12-08-nova-redesign.md) is
+complete. Milestone 5 is partly done, and milestone 7 (photos) is done. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
 
 ## First-time setup
 
@@ -74,7 +74,11 @@ log before sharing it.
 With the SSD plugged into this PC, run `.\pictures E`, using its letter from File Explorer. For each video this makes a
 still and a 20-second silent clip in `_TVApp\pictures` on the SSD. It needs ffmpeg and stays on this PC. Videos are only
 read, never changed. You can stop it and run it again: finished videos are skipped. Run it again after adding,
-moving or renaming videos.
+moving or renaming videos or photos.
+
+It also makes two copies of each photo in `_TVAppphotos`: a small one for the grid and one the size of the screen. They
+load faster than the originals, and sideways phone photos are turned upright. Copies of photos you deleted are removed.
+Your own photos are never changed. Photos without copies still open, but more slowly and perhaps on their side.
 
 Rest on a title for a moment to see its preview. Its details screen plays the clip too. Without a clip, the TV plays part of an MKV itself, which starts more
 slowly. It doesn't do that for HDR movies, because the whole TV could change its picture mode. Those need the clip.
@@ -104,11 +108,18 @@ the video. They belong to a video's place and name, so moving, renaming or repla
 | Search keyboard | Instant Replay | Delete a letter |
 | Home screen | Back | Go to the top, then the sidebar, then close the app |
 | Other screens | Back | Go back |
+| Photo grid | OK | Open the photo |
+| Photo grid | Play | Start a slideshow from that photo |
+| Photo | Left, Right | Previous or next photo |
+| Photo | Play or OK | Start or pause the slideshow, 6 seconds per photo |
 | Video | OK or Play | Pause or continue. While choosing a place, go there at once |
 | Video | Left or Instant Replay, Right | Back 10 seconds, forward 30. Presses add up. Hold to go faster |
 | Video | Rewind, Fast Forward | Back or forward a minute. Hold to go faster |
 | Video | Down or Up | Audio and subtitles |
 | Video | Back | Save your place and return. While choosing a place, stay where you were |
+
+Roku doesn't let apps hold back the TV's screensaver, so it can interrupt a long slideshow. The TV's own settings decide
+how long it waits.
 
 Your place in each video is saved on the TV, never on the SSD. Uninstalling the app erases it.
 
@@ -132,7 +143,8 @@ manifest       app name, version, icons
 source/        start-up code
 components/    screens
 images/        icons and splash screens
-scripts/       deploy.ps1, make-images.ps1 (artwork), make-pictures.mjs (stills and clips), admin.mjs (your own pictures),
+scripts/       deploy.ps1, make-images.ps1 (artwork), make-pictures.mjs (stills and clips), make-photos.mjs (photo copies),
+               admin.mjs (your own pictures),
                make-test-media.mjs (test clips)
 tests/         checks that run on the PC
 docs/          design and milestones

@@ -342,6 +342,7 @@ Get-ChildItem $out -File | Remove-Item
 [Artwork]::Mask(378, 200, 14, 0.92, 'mask_wide.png')
 [Artwork]::Ring(208, 312, 14, 'ring_poster.png')
 [Artwork]::Ring(378, 200, 14, 'ring_wide.png')
+[Artwork]::Ring(264, 264, 2, 'ring_photo.png')
 [Artwork]::Pill(240, 64, 'glass', 'button.png')
 [Artwork]::Pill(240, 64, 'bright', 'button_focus.png')
 [Artwork]::Pill(340, 64, 'glass', 'button_wide.png')

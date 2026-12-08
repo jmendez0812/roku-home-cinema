@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["remote", "homeView", "searchView", "libraryView", "settingsView", "sidebar", "detailsView", "preview", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "restTimer", "releaseTimer", "holdTimer", "scanTask", "stateTask"]
+    for each id in ["remote", "homeView", "searchView", "libraryView", "settingsView", "sidebar", "detailsView", "albumView", "preview", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "restTimer", "releaseTimer", "holdTimer", "scanTask", "stateTask"]
         m[id] = m.top.findNode(id)
     end for
     m.sections = ["Home", "Search", "Movies", "TV Shows", "Library", "Settings"]
@@ -8,6 +8,7 @@ sub init()
     m.entries = {}
     m.isSidebarOpen = false
     m.isDetailsOpen = false
+    m.isAlbumOpen = false
     ' True when progress changed while the home screen was hidden
     m.isHomeStale = false
     m.heldKey = ""
@@ -106,6 +107,7 @@ sub clearLibrary()
     releaseVideos()
     stopPreparing()
     m.isDetailsOpen = false
+    closeAlbum()
     m.isSidebarOpen = false
     m.section = 0
     stopHold()
@@ -152,6 +154,7 @@ end function
 
 function currentView() as object
     if m.isDetailsOpen then return m.detailsView
+    if m.isAlbumOpen then return m.albumView
     return currentSectionView()
 end function
 
@@ -160,13 +163,13 @@ sub showScreen()
     isCovered = (m.player.visible or m.testScreen.visible)
     hasLibrary = (m.library <> invalid)
     m.message.visible = (not isCovered and not hasLibrary)
-    m.sidebar.visible = (not isCovered and hasLibrary and not m.isDetailsOpen)
+    m.sidebar.visible = (not isCovered and hasLibrary and not m.isDetailsOpen and not m.isAlbumOpen)
     m.sidebar.current = m.section
     m.sidebar.isActive = m.isSidebarOpen
 
     current = invalid
     if not isCovered and hasLibrary then current = currentView()
-    for each view in [m.homeView, m.searchView, m.libraryView, m.settingsView, m.detailsView]
+    for each view in [m.homeView, m.searchView, m.libraryView, m.settingsView, m.detailsView, m.albumView]
         isCurrent = (current <> invalid and view.isSameNode(current))
         view.visible = isCurrent
         view.callFunc("setActive", (isCurrent and not m.isSidebarOpen))
@@ -206,13 +209,21 @@ sub onAction(event as object)
         showScreen()
         m.loadAheadTimer.control = "start"
     else if action.name = "album"
-        showNotice("Photo albums come in a later version")
+        m.isAlbumOpen = true
+        m.albumView.callFunc("openAlbum", action.item.title, action.item.photoList)
+        showScreen()
     else if action.name = "rescan"
         m.scanTask.rescan = true
         showNotice("Scanning your drive")
     else if action.name = "tests"
         showTests(true)
     end if
+end sub
+
+sub closeAlbum()
+    if not m.isAlbumOpen then return
+    m.isAlbumOpen = false
+    m.albumView.callFunc("closeAlbum")
 end sub
 
 ' Continue Watching holds copies, which lack the details read from the file.
@@ -278,7 +289,7 @@ end sub
 ' ---- Resting on a card ----
 
 sub onRest()
-    if m.library = invalid or m.isSidebarOpen or m.isDetailsOpen or m.player.visible or m.testScreen.visible then return
+    if m.library = invalid or m.isSidebarOpen or m.isDetailsOpen or m.isAlbumOpen or m.player.visible or m.testScreen.visible then return
     view = currentSectionView()
     if view.isSameNode(m.settingsView) then return
     card = view.callFunc("focusedCard")
@@ -441,6 +452,9 @@ function handleKey(key as string, isRepeat as boolean) as boolean
             stopPreparing()
             showScreen()
             m.detailsView.callFunc("closeItem")
+        else if m.isAlbumOpen
+            closeAlbum()
+            showScreen()
         else if m.section > 0
             openSection(0)
         else

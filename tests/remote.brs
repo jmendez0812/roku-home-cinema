@@ -17,7 +17,7 @@ sub Main()
     expectPress("left", "sidebar 0")
     expectPress("right", "button Play")
 
-    ' Rows: Recently Added, Movies, TV Shows, Family
+    ' Rows: Recently Added, Movies, TV Shows, Family, Photos
     expectPress("down", "card Recent 1")
     expectPress("down", "card Movie 1")
     ' The complaint that started this: Up, then Right at once, must move in the upper row.
@@ -29,7 +29,9 @@ sub Main()
     end for
     expectPress("down", "card Episode 2")
     expectPress("down", "card Family 1")
-    expectPress("down", "card Family 1")
+    expectPress("down", "card Album 1")
+    expectPress("down", "card Album 1")
+    expectPress("up", "card Family 1")
     expectPress("up", "card Episode 1")
     expectPress("up", "card Movie 6")
     expectPress("back", "button Play")
@@ -104,6 +106,7 @@ sub Main()
     testLists(scene, state)
     testSearch()
     testPlayer(scene, state)
+    testAlbum(scene)
 
     ' Watching. Home rows started over, because progress changed while its banner was selected.
     press("down")
@@ -360,6 +363,97 @@ sub testPlayer(scene as object, state as object)
     expect("after the video", "button Play")
 end sub
 
+' Starts and ends on the home screen's Play button.
+sub testAlbum(scene as object)
+    for i = 1 to 5
+        press("down")
+    end for
+    expect("album card", "card Album 1")
+    expectPress("OK", "photo 1")
+    check("sidebar hidden", scene.findNode("sidebar").visible, false)
+    expectPress("left", "photo 1")
+    expectPress("up", "photo 1")
+    expectPress("right", "photo 2")
+    expectPress("down", "photo 8")
+    for i = 1 to 6
+        press("down")
+    end for
+    expect("eighth row", "photo 44")
+    release("down")
+    expectPress("down", "photo 50")
+    expectPress("down", "photo 50")
+    expectPress("right", "photo 50")
+
+    view = scene.findNode("albumView")
+    viewer = childById(view, "photoViewer")
+    slots = [childById(viewer, "photo0"), childById(viewer, "photo1"), childById(viewer, "photo2")]
+    expectPress("OK", "showing 50")
+    loadPhotos(viewer, slots)
+    check("shows the last photo", shownPhoto(slots), "l50")
+    check("loads both sides", hasPhoto(slots, "l49") and hasPhoto(slots, "l1"), true)
+    expectPress("right", "showing 50")
+    expectPress("left", "showing 49")
+    check("the next one is there at once", shownPhoto(slots), "l49")
+    loadPhotos(viewer, slots)
+
+    ' Held: the photos passed over are never loaded
+    for i = 1 to 10
+        press("left")
+    end for
+    release("left")
+    expect("held Left", "showing 39")
+    loadPhotos(viewer, slots)
+    check("shows where it stopped", shownPhoto(slots), "l39")
+
+    viewer.callFunc("onSlide")
+    expect("no slideshow yet", "showing 39")
+    press("play")
+    viewer.callFunc("onSlide")
+    expect("slideshow moves on", "showing 40")
+    press("OK")
+    viewer.callFunc("onSlide")
+    expect("slideshow paused", "showing 40")
+    expectPress("back", "photo 40")
+    check("photos let go", hasPhoto(slots, "l40"), false)
+    press("down")
+    press("down")
+    expectPress("play", "showing 50")
+    loadPhotos(viewer, slots)
+    viewer.callFunc("onSlide")
+    expect("slideshow starts over", "showing 1")
+    press("back")
+    viewer.callFunc("onSlide")
+    expect("Back ends the slideshow", "photo 1")
+    expectPress("back", "card Album 1")
+    expectPress("back", "button Play")
+end sub
+
+' Plays the part of the TV: the timer fires, and every photo loads.
+sub loadPhotos(viewer as object, slots as object)
+    for i = 1 to 2
+        viewer.callFunc("loadNear")
+        for each slot in slots
+            if slot.uri <> "" then slot.loadStatus = "ready"
+        end for
+        viewer.callFunc("showWhenReady")
+    end for
+end sub
+
+function shownPhoto(slots as object) as string
+    names = []
+    for each slot in slots
+        if slot.opacity = 1 then names.Push(slot.uri)
+    end for
+    return names.Join("+")
+end function
+
+function hasPhoto(slots as object, name as string) as boolean
+    for each slot in slots
+        if slot.uri = name then return true
+    end for
+    return false
+end function
+
 sub playerKey(player as object, key as string)
     player.callFunc("onKeyEvent", key, true)
     player.callFunc("onKeyEvent", key, false)
@@ -425,11 +519,21 @@ sub loadDrive(tasks as object)
     tasks.recent = list("Recent", 6)
     library = CreateObject("roSGNode", "ContentNode")
     places = {}
-    for each section in [["Movies", "poster", "Movie", 20], ["TV Series", "poster", "Episode", 2], ["Family", "wide", "Family", 3]]
+    for each section in [["Movies", "poster", "Movie", 20], ["TV Series", "poster", "Episode", 2], ["Family", "wide", "Family", 3], ["Photos", "wide", "Album", 1]]
         node = library.createChild("ContentNode")
         node.title = section[0]
         node.addFields({ tileStyle: section[1] })
-        node.appendChild(list(section[2], section[3]))
+        items = list(section[2], section[3])
+        node.appendChild(items)
+        if section[2] = "Album"
+            photos = []
+            for i = 1 to 50
+                photos.Push({ small: "s" + i.ToStr(), large: "l" + i.ToStr() })
+            end for
+            items.getChild(0).itemKind = "album"
+            items.getChild(0).videoId = ""
+            items.getChild(0).addFields({ photoList: photos })
+        end if
     end for
     places["movie1"] = [0, 0]
     tasks.places = places
@@ -494,6 +598,13 @@ sub collect(node as object, found as object)
     kind = node.subtype()
     if kind = "Sidebar"
         if node.isActive then found.Push("sidebar " + node.index.ToStr())
+        return
+    else if kind = "AlbumView"
+        if childById(node, "photoViewer").visible
+            found.Push("showing " + (childById(node, "photoViewer").index + 1).ToStr())
+        else if childById(childById(node, "albumGrid"), "albumRing").visible
+            found.Push("photo " + (node.index + 1).ToStr())
+        end if
         return
     else if kind = "LetterBoard"
         if node.isActive then found.Push("key " + node.focusedKey)

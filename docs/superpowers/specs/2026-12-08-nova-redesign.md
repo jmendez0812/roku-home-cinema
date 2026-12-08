@@ -39,6 +39,8 @@ Ultra minimal, cinematic, slightly futuristic. The artwork is the star. Blue mar
 | RowsView, MediaRow, MediaCard | Rows of cards. Only cards near the screen exist, and they are reused |
 | DetailsView | Full-screen backdrop, poster, facts, Play |
 | PillButton | Every button, with one focused look |
+| AlbumView | Grid of an album's photos. 36 tiles are reused, however many photos there are |
+| PhotoViewer | Full-screen photos and slideshow. Only three photos are in memory: this one and both neighbours |
 | PlayerView | Playback, skipping and the remote during a video |
 | PlayerControls, TrackList | The playback bar, and a column of the audio and subtitles menu |
 | SettingsView | Scan again, SSD tests |

@@ -164,7 +164,7 @@ function BuildFolder(folder as object, root as string, info as object, maxYear a
             kind: "album", category: "photos", folder: folder.path
             title: title, year: 0, quality: "", description: "", genres: [], sortTitle: SortKey(title)
             caption: CountText(names.Count(), "photo"), path: folder.path, size: 0, added: 0
-            poster: folder.path + names[0], backdrop: folder.path + names[0]
+            poster: folder.path + names[0], backdrop: folder.path + names[0], names: names
         }
     end if
     return { videos: videos, album: album }

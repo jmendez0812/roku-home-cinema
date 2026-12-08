@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- One photo at a time on the whole screen, with a slideshow. The photos on both sides load ahead. -->
+<component name="PhotoViewer" extends="Group">
+    <interface>
+        <function name="setPhotos" />
+        <!-- openAt(index, start the slideshow) -->
+        <function name="openAt" />
+        <function name="closePhotos" />
+        <function name="handleKey" />
+        <field id="index" type="integer" value="0" />
+    </interface>
+    <script type="text/brightscript" uri="PhotoViewer.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x000000FF" />
+        <Poster id="photo0" width="1920" height="1080" loadWidth="1920" loadHeight="1080" loadDisplayMode="scaleToFit" opacity="0" />
+        <Poster id="photo1" width="1920" height="1080" loadWidth="1920" loadHeight="1080" loadDisplayMode="scaleToFit" opacity="0" />
+        <Poster id="photo2" width="1920" height="1080" loadWidth="1920" loadHeight="1080" loadDisplayMode="scaleToFit" opacity="0" />
+        <Label id="photoProblem" translation="[360, 510]" width="1200" horizAlign="center" text="This photo can't be shown" color="0x9CA3AFFF" font="font:MediumSystemFont" visible="false" />
+        <Group id="photoInfo">
+            <Poster translation="[0, 640]" width="1920" height="440" uri="pkg:/images/player_fade.png" />
+            <Label id="photoCount" translation="[120, 958]" width="600" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+            <Label id="photoHint" translation="[1200, 958]" width="600" horizAlign="right" color="0x9CA3AFFF" font="font:SmallSystemFont" />
+        </Group>
+        <Animation id="photoFade" duration="0.5" easeFunction="inOutQuad">
+            <FloatFieldInterpolator id="photoFadeIn" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="photo0.opacity" />
+            <FloatFieldInterpolator id="photoFadeOut" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="photo1.opacity" />
+        </Animation>
+        <Timer id="slideTimer" duration="6" />
+        <Timer id="infoTimer" duration="3" />
+        <!-- While an arrow is held, only the photo it stops at is loaded -->
+        <Timer id="nearTimer" duration="0.12" />
+    </children>
+</component>

@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
-import { findVideos, makeAll, videoId } from '../scripts/make-pictures.mjs';
+import { videoId } from '../scripts/drive.mjs';
+import { findVideos, makeAll } from '../scripts/make-pictures.mjs';
 
 const root = resolve('dist/pictures-test');
 const ffmpeg = (...args) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: ['ignore', 'inherit', 'inherit'] });
