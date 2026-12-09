@@ -49,6 +49,8 @@
         </Group>
 
         <Timer id="settleTimer" duration="10" />
+        <!-- In case the TV never says that a video can't be played -->
+        <Timer id="startTimer" duration="1" repeat="true" />
         <Timer id="hideTimer" duration="3" />
         <!-- Presses in quick succession become one jump -->
         <Timer id="jumpTimer" duration="0.6" />

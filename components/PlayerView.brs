@@ -6,7 +6,7 @@ sub init()
     m.menu = m.top.findNode("menu")
     m.audioList = m.top.findNode("audioList")
     m.subtitleList = m.top.findNode("subtitleList")
-    for each id in ["controls", "settleTimer", "hideTimer", "jumpTimer", "landTimer", "repeatTimer"]
+    for each id in ["controls", "settleTimer", "startTimer", "hideTimer", "jumpTimer", "landTimer", "repeatTimer"]
         m[id] = m.top.findNode(id)
     end for
     m.isActive = false
@@ -18,6 +18,7 @@ sub init()
     m.video.observeField("state", "onState")
     m.video.observeField("position", "onPosition")
     m.settleTimer.observeField("fire", "onSettleTimeout")
+    m.startTimer.observeField("fire", "onStartTimer")
     m.hideTimer.observeField("fire", "onHideTimer")
     m.jumpTimer.observeField("fire", "jump")
     m.landTimer.observeField("fire", "land")
@@ -93,6 +94,7 @@ sub onRequest()
     resetControls()
     m.clock = CreateObject("roTimespan")
     m.isActive = true
+    m.startTimer.control = "start"
 
     m.loadingTitle.text = m.item.title
     m.loadingText.text = "Starting. During the video, press Down for audio and subtitles."
@@ -136,10 +138,14 @@ sub onState()
     state = m.video.state
     if state = "playing" and not m.hasStarted
         m.hasStarted = true
+        m.startTimer.control = "stop"
         m.settleTimer.control = "start"
         if m.startAt = 0 then settle()
     else if state = "paused"
         saveProgress()
+    else if state = "finished" and not m.hasStarted
+        ' Ended without ever playing, so nothing was watched.
+        onPlaybackError()
     else if state = "finished"
         ' Watched to the end, so it leaves Continue Watching.
         m.lastPosition = 0
@@ -204,6 +210,17 @@ sub onSettleTimeout()
     m.loading.visible = false
 end sub
 
+' Some problems change nothing that the app is told about, so this looks for itself.
+sub onStartTimer()
+    if not m.isActive or m.hasStarted then return
+    seconds = m.clock.TotalSeconds()
+    ' The first moments can still show the state of the video before.
+    if (m.video.state = "error" and seconds >= 2) or seconds >= 30
+        m.pathIndex = m.paths.Count() - 1
+        onPlaybackError()
+    end if
+end sub
+
 sub onPlaybackError()
     if not m.hasStarted and m.pathIndex + 1 < m.paths.Count()
         m.pathIndex = m.pathIndex + 1
@@ -211,7 +228,7 @@ sub onPlaybackError()
         return
     end if
     ' The TV's error text can contain a file name, so only the number is logged.
-    print "[HomeCinema] Player: error "; m.video.errorCode
+    print "[HomeCinema] Player: error "; m.video.errorCode; " state "; m.video.state; " started: "; m.hasStarted; " after "; m.clock.TotalMilliseconds() / 1000; "s"
     ' -5 is Roku's number for an unknown or unsupported format. Read before stopping, which may clear it.
     isFormatError = (m.video.errorCode = -5)
     saveProgress()
@@ -230,6 +247,7 @@ sub saveProgress()
 end sub
 
 sub stopVideo()
+    m.startTimer.control = "stop"
     m.settleTimer.control = "stop"
     resetControls()
     m.video.control = "stop"

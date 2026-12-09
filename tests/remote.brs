@@ -378,6 +378,31 @@ sub testPlayer(scene as object, state as object)
     video.state = "stopped"
     video.duration = 0
     expect("after the video", "button Play")
+
+    ' Videos the TV can't play: it may say so, or just end
+    message = childById(childById(player, "loading"), "loadingText")
+    for each ending in ["error", "finished"]
+        state.save = { id: "none" }
+        press("OK")
+        ' Once for each way to write the path
+        video.state = ending
+        video.state = ending
+        check("stays open after " + ending, player.visible, true)
+        check("explains " + ending, Left(message.text, 30), "This video couldn't be played.")
+        check("progress is kept after " + ending, state.save.id, "none")
+        playerKey(player, "back")
+        check("Back closes the message", player.visible, false)
+        video.state = "stopped"
+    end for
+    press("OK")
+    player.callFunc("onStartTimer")
+    check("waits at first", Left(message.text, 8), "Starting")
+    video.state = "playing"
+    player.callFunc("onStartTimer")
+    check("leaves a started video alone", player.visible and video.visible, true)
+    playerKey(player, "back")
+    video.state = "stopped"
+    expect("after the messages", "button Play")
 end sub
 
 ' Starts and ends on the home screen's Play button.
