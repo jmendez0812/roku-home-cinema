@@ -5,6 +5,7 @@ It is sideloaded for one family and makes no network calls.
 
 Status: milestones 1 to 4 of 9 are done, and the [redesign](docs/superpowers/specs/2026-12-08-nova-redesign.md) is
 complete. Milestone 5 (PC admin page) is mostly done, and milestone 7 (photos) is done. See also the [first design and milestones](docs/superpowers/specs/2026-12-07-home-cinema-design.md).
+Now in progress: the [cinema features](docs/superpowers/specs/2026-12-08-cinema-features-design.md), round 1 of 5.
 
 ## First-time setup
 
@@ -99,6 +100,18 @@ Rest on a title for a moment to see its preview. Its details screen plays the cl
 started the video: then it gets Resume ready instead. Without a clip, the TV plays part of the video itself, which starts more
 slowly. It doesn't do that for HDR movies, because the whole TV could change its picture mode. Those need the clip.
 
+## Entrance
+
+The app can open with a short clip of your theater, followed by the MENDEZ logo. Any button skips it.
+
+1. Run `.\entrance "C:\Users\you\Downloads\clip.mp4"` with your own clip, 2 to 10 seconds long. It is cropped to fill the screen, its
+   ends are faded, and the result goes in `videos\entrance.mp4`. Your clip isn't changed. A silent clip gets a sound made by
+   `scripts\entrance-sound.mjs`, and is slowed down a little if it is shorter than 5.5 seconds.
+2. Run `.\deploy`.
+
+To go back to the logo alone, delete `videos\entrance.mp4` and deploy again. The logo's animation depends on the TV's clock:
+morning from 5, day from 11, evening from 17 and night from 22.
+
 ## Admin page: pictures, titles and sections
 
 With the SSD plugged into this PC, run `.\admin E`. A page opens in your browser with every video on the SSD.
@@ -122,6 +135,7 @@ place, name and size, so moving, renaming or replacing the video means making th
 
 | Where | Button | What it does |
 |---|---|---|
+| Entrance | Any button | Skip it |
 | Anywhere | Left from the first item | Open the sidebar |
 | Sidebar | OK or Right | Open that screen |
 | Continue Watching | OK | Resume at once |
@@ -168,11 +182,12 @@ manifest       app name, version, icons
 source/        start-up code
 components/    screens
 images/        icons and splash screens
+videos/        the entrance clip, if you added one
 scripts/       deploy.ps1, make-images.ps1 (artwork), make-pictures.mjs (stills and clips), make-photos.mjs (photo copies),
-               admin.mjs (admin page), edits.mjs (its changes), names.mjs (automatic titles),
+               entrance.mjs and entrance-sound.mjs (entrance clip), admin.mjs (admin page), edits.mjs (its changes), names.mjs (automatic titles),
                make-test-media.mjs (test clips)
 tests/         checks that run on the PC
 docs/          design and milestones
 ```
 
-Only `manifest`, `source`, `components` and `images` are sent to the TV.
+Only `manifest`, `source`, `components`, `images` and `videos` are sent to the TV.

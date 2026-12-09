@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The show when the app opens: a clip of the theater, then the logo. Covers everything while the library loads. -->
+<component name="EntranceView" extends="Group">
+    <interface>
+        <!-- Set to true when the show is over. The logo stays until closeEntrance. -->
+        <field id="ended" type="boolean" alwaysNotify="true" />
+        <!-- startEntrance(whether the app has a clip) -->
+        <function name="startEntrance" />
+        <function name="skipEntrance" />
+        <function name="closeEntrance" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/entrance.brs" />
+    <script type="text/brightscript" uri="EntranceView.brs" />
+    <children>
+        <Group id="entranceBody">
+            <Rectangle width="1920" height="1080" color="0x050608FF" />
+            <Video id="entranceClip" width="1920" height="1080" enableUI="false" enableTrickPlay="false" suppressCaptions="true" notificationInterval="0.1" visible="false" />
+            <!-- The same picture as the TV's splash screen, until the clip has a picture of its own -->
+            <Poster id="entranceCover" width="1920" height="1080" uri="pkg:/images/splash_fhd.jpg" />
+            <AnimatedLogo id="entranceLogo" translation="[653, 430]" visible="false" />
+        </Group>
+        <Animation id="entranceFade" duration="0.35" easeFunction="linear">
+            <FloatFieldInterpolator key="[0, 1]" keyValue="[1, 0]" fieldToInterp="entranceBody.opacity" />
+        </Animation>
+        <!-- A clip that hasn't started by then is left out -->
+        <Timer id="entranceStartTimer" duration="4" />
+        <!-- Whatever happens, the app opens -->
+        <Timer id="entranceLimitTimer" duration="20" />
+    </children>
+</component>

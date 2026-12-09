@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["remote", "homeView", "searchView", "libraryView", "settingsView", "sidebar", "detailsView", "albumView", "preview", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "restTimer", "releaseTimer", "holdTimer", "scanTask", "stateTask"]
+    for each id in ["remote", "homeView", "searchView", "libraryView", "settingsView", "sidebar", "detailsView", "albumView", "preview", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "restTimer", "releaseTimer", "holdTimer", "entrance", "scanTask", "stateTask"]
         m[id] = m.top.findNode(id)
     end for
     m.sections = ["Home", "Search", "Movies", "TV Shows", "Library", "Settings"]
@@ -12,6 +12,10 @@ sub init()
     ' True when progress changed while the home screen was hidden
     m.isHomeStale = false
     m.heldKey = ""
+    ' The entrance covers the screen until its show is over and there is something to see behind it.
+    m.isEntering = true
+    m.isShowOver = false
+    m.canEnter = false
     ' The details screen first plays its clip, then loads the video: "due", "playing" or "done"
     m.clipStage = "done"
     ' True while a preview or a video from Continue Watching may be loading
@@ -23,6 +27,7 @@ sub init()
     end for
     m.detailsView.observeField("clipEnded", "onClipEnded")
     m.player.observeField("closed", "onPlayerClosed")
+    m.entrance.observeField("ended", "onEntranceEnded")
     m.noticeTimer.observeField("fire", "hideNotice")
     m.loadAheadTimer.observeField("fire", "prepareVideo")
     m.holdTimer.observeField("fire", "onHold")
@@ -44,6 +49,31 @@ sub init()
     m.top.signalBeacon("AppLaunchComplete")
 end sub
 
+' ---- Entrance ----
+
+sub startEntrance(hasClip as boolean)
+    m.entrance.callFunc("startEntrance", hasClip)
+end sub
+
+sub onEntranceEnded()
+    m.isShowOver = true
+    enterWhenReady()
+end sub
+
+sub enterWhenReady()
+    if not m.isEntering or not m.isShowOver or not m.canEnter then return
+    m.isEntering = false
+    m.entrance.callFunc("closeEntrance")
+end sub
+
+' Any button skips the show. If the library is still loading after that, Back closes the app.
+function entranceKey(key as string, press as boolean) as boolean
+    if not press then return false
+    if m.isShowOver then return (key <> "back")
+    m.entrance.callFunc("skipEntrance")
+    return true
+end function
+
 ' ---- Library and progress ----
 
 sub onScanStatus(event as object)
@@ -51,6 +81,8 @@ sub onScanStatus(event as object)
     if status.state = "waiting"
         clearLibrary()
         setMessage("Connect your drive", "Plug your SSD into the TV's USB port. This screen continues by itself.")
+        m.canEnter = true
+        enterWhenReady()
         return
     end if
 
@@ -58,7 +90,7 @@ sub onScanStatus(event as object)
     if status.totals <> invalid then text = status.totals.videos.ToStr() + " videos, " + status.totals.photos.ToStr() + " photos"
     if status.state = "scanning"
         m.sidebar.status = "Scanning your drive"
-        if m.library = invalid then setMessage("Scanning your drive", text)
+        if m.library = invalid then setMessage("Scanning your drive", "")
     else
         m.sidebar.status = ""
         m.settingsView.summary = text
@@ -66,7 +98,12 @@ sub onScanStatus(event as object)
 end sub
 
 sub onLibrary(event as object)
-    library = event.getData()
+    showLibrary(event.getData())
+    m.canEnter = true
+    enterWhenReady()
+end sub
+
+sub showLibrary(library as object)
     if library = invalid or library.getChildCount() = 0
         clearLibrary()
         setMessage("Nothing to show yet", "No supported videos or photos were found on this drive.")
@@ -354,6 +391,7 @@ end sub
 ' ---- Remote ----
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    if m.isEntering then return entranceKey(key, press)
     if m.player.visible then return false
     if m.testScreen.visible
         if not press or key <> "back" then return false

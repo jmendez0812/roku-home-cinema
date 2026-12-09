@@ -27,3 +27,5 @@ _TVApp/
 *.m4v
 *.mov
 *.bif
+# The app's own entrance clip isn't part of the library
+!videos/entrance.mp4

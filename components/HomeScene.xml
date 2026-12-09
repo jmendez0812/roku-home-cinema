@@ -4,6 +4,10 @@
     and passes it to the screen that is open. No Roku list is involved, so none can swallow a press.
 -->
 <component name="HomeScene" extends="Scene">
+    <interface>
+        <!-- startEntrance(whether the app has a clip) -->
+        <function name="startEntrance" />
+    </interface>
     <script type="text/brightscript" uri="HomeScene.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x050608FF" />
@@ -27,6 +31,7 @@
 
         <PlayerView id="player" visible="false" />
         <TestScreen id="testScreen" visible="false" />
+        <EntranceView id="entrance" />
 
         <Group id="notice" translation="[610, 970]" visible="false">
             <Rectangle width="700" height="66" color="0x111722FF" />

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The large MENDEZ logo, built up in a way that suits the time of day. Its parts are drawn by scripts/make-images.ps1. -->
+<component name="AnimatedLogo" extends="Group">
+    <interface>
+        <field id="isDone" type="boolean" value="false" />
+        <!-- playLogo("morning", "day", "evening" or "night") -->
+        <function name="playLogo" />
+        <function name="finishLogo" />
+    </interface>
+    <script type="text/brightscript" uri="AnimatedLogo.brs" />
+    <children>
+        <Poster id="logoGlow" translation="[-193, -160]" width="1000" height="560" uri="pkg:/images/logo_glow.png" opacity="0" />
+        <Poster id="logoArc" translation="[-4, 7]" width="481" height="87" uri="pkg:/images/logo_arc.png" opacity="0" />
+        <Poster id="letter0" translation="[-4, 78]" width="107" height="119" uri="pkg:/images/logo_0.png" opacity="0" />
+        <Poster id="letter1" translation="[126, 78]" width="71" height="119" uri="pkg:/images/logo_1.png" opacity="0" />
+        <Poster id="letter2" translation="[216, 78]" width="99" height="119" uri="pkg:/images/logo_2.png" opacity="0" />
+        <Poster id="letter3" translation="[334, 78]" width="83" height="119" uri="pkg:/images/logo_3.png" opacity="0" />
+        <Poster id="letter4" translation="[445, 78]" width="71" height="119" uri="pkg:/images/logo_4.png" opacity="0" />
+        <Poster id="letter5" translation="[531, 78]" width="91" height="119" uri="pkg:/images/logo_5.png" opacity="0" />
+        <Poster id="logoLight" width="96" height="96" uri="pkg:/images/logo_light.png" opacity="0" />
+
+        <!-- A sun rises along the arc and lights the letters -->
+        <Animation id="morningShow" duration="2" easeFunction="linear">
+            <Vector2DFieldInterpolator key="[0, 0.081, 0.163, 0.244, 0.325, 0.406, 0.488, 0.569, 0.65]" keyValue="[[-37, 37], [-25, 22], [-5, 9], [21, -3], [54, -13], [92, -21], [133, -26], [176, -28], [220, -28]]" fieldToInterp="logoLight.translation" />
+            <FloatFieldInterpolator key="[0, 0.12, 0.65, 1]" keyValue="[0, 1, 1, 0]" fieldToInterp="logoLight.opacity" />
+            <FloatFieldInterpolator key="[0.1, 0.7]" keyValue="[0, 1]" fieldToInterp="logoArc.opacity" />
+            <FloatFieldInterpolator key="[0, 0.65, 1]" keyValue="[0, 0.55, 0.3]" fieldToInterp="logoGlow.opacity" />
+            <FloatFieldInterpolator key="[0.35, 0.75]" keyValue="[0, 1]" fieldToInterp="letter0.opacity" />
+            <FloatFieldInterpolator key="[0.31, 0.71]" keyValue="[0, 1]" fieldToInterp="letter1.opacity" />
+            <FloatFieldInterpolator key="[0.27, 0.67]" keyValue="[0, 1]" fieldToInterp="letter2.opacity" />
+            <FloatFieldInterpolator key="[0.27, 0.67]" keyValue="[0, 1]" fieldToInterp="letter3.opacity" />
+            <FloatFieldInterpolator key="[0.31, 0.71]" keyValue="[0, 1]" fieldToInterp="letter4.opacity" />
+            <FloatFieldInterpolator key="[0.35, 0.75]" keyValue="[0, 1]" fieldToInterp="letter5.opacity" />
+        </Animation>
+        <!-- A light crosses the arc and switches on each letter -->
+        <Animation id="dayShow" duration="1.8" easeFunction="linear">
+            <Vector2DFieldInterpolator key="[0, 0.087, 0.175, 0.262, 0.35, 0.438, 0.525, 0.612, 0.7]" keyValue="[[-37, 37], [-10, 11], [41, -10], [110, -24], [188, -28], [266, -24], [335, -10], [386, 11], [413, 37]]" fieldToInterp="logoLight.translation" />
+            <FloatFieldInterpolator key="[0, 0.06, 0.6, 0.75]" keyValue="[0, 1, 1, 0]" fieldToInterp="logoLight.opacity" />
+            <FloatFieldInterpolator key="[0, 0.6]" keyValue="[0, 1]" fieldToInterp="logoArc.opacity" />
+            <FloatFieldInterpolator key="[0.1, 0.75, 1]" keyValue="[0, 0.5, 0.3]" fieldToInterp="logoGlow.opacity" />
+            <FloatFieldInterpolator key="[0.08, 0.2]" keyValue="[0, 1]" fieldToInterp="letter0.opacity" />
+            <FloatFieldInterpolator key="[0.195, 0.315]" keyValue="[0, 1]" fieldToInterp="letter1.opacity" />
+            <FloatFieldInterpolator key="[0.31, 0.43]" keyValue="[0, 1]" fieldToInterp="letter2.opacity" />
+            <FloatFieldInterpolator key="[0.425, 0.545]" keyValue="[0, 1]" fieldToInterp="letter3.opacity" />
+            <FloatFieldInterpolator key="[0.54, 0.66]" keyValue="[0, 1]" fieldToInterp="letter4.opacity" />
+            <FloatFieldInterpolator key="[0.655, 0.775]" keyValue="[0, 1]" fieldToInterp="letter5.opacity" />
+        </Animation>
+        <!-- The letters flicker on like a theater sign -->
+        <Animation id="eveningShow" duration="2" easeFunction="linear">
+            <FloatFieldInterpolator key="[0, 1]" keyValue="[0, 0]" fieldToInterp="logoLight.opacity" />
+            <FloatFieldInterpolator key="[0, 0.12, 0.2, 0.36, 0.44, 0.62, 1]" keyValue="[0, 0.35, 0.08, 0.5, 0.2, 0.6, 0.4]" fieldToInterp="logoGlow.opacity" />
+            <FloatFieldInterpolator key="[0.05, 0.09, 0.15, 0.21, 0.25, 0.32]" keyValue="[0, 0.9, 0.12, 0.75, 0.3, 1]" fieldToInterp="letter0.opacity" />
+            <FloatFieldInterpolator key="[0.22, 0.26, 0.32, 0.38, 0.42, 0.49]" keyValue="[0, 0.9, 0.12, 0.75, 0.3, 1]" fieldToInterp="letter1.opacity" />
+            <FloatFieldInterpolator key="[0, 0.04, 0.1, 0.16, 0.2, 0.27]" keyValue="[0, 0.9, 0.12, 0.75, 0.3, 1]" fieldToInterp="letter2.opacity" />
+            <FloatFieldInterpolator key="[0.3, 0.34, 0.4, 0.46, 0.5, 0.57]" keyValue="[0, 0.9, 0.12, 0.75, 0.3, 1]" fieldToInterp="letter3.opacity" />
+            <FloatFieldInterpolator key="[0.14, 0.18, 0.24, 0.3, 0.34, 0.41]" keyValue="[0, 0.9, 0.12, 0.75, 0.3, 1]" fieldToInterp="letter4.opacity" />
+            <FloatFieldInterpolator key="[0.36, 0.4, 0.46, 0.52, 0.56, 0.63]" keyValue="[0, 0.9, 0.12, 0.75, 0.3, 1]" fieldToInterp="letter5.opacity" />
+            <FloatFieldInterpolator key="[0.62, 0.66, 0.7, 0.8]" keyValue="[0, 0.8, 0.25, 1]" fieldToInterp="logoArc.opacity" />
+        </Animation>
+        <!-- A moon drifts over while the letters slowly appear -->
+        <Animation id="nightShow" duration="2" easeFunction="linear">
+            <Vector2DFieldInterpolator key="[0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]" keyValue="[[41, -10], [74, -18], [110, -24], [149, -27], [188, -28], [228, -27], [266, -24], [303, -18], [335, -10]]" fieldToInterp="logoLight.translation" />
+            <FloatFieldInterpolator key="[0, 0.3, 0.7, 1]" keyValue="[0, 0.8, 0.8, 0]" fieldToInterp="logoLight.opacity" />
+            <FloatFieldInterpolator key="[0, 0.5]" keyValue="[0, 1]" fieldToInterp="logoArc.opacity" />
+            <FloatFieldInterpolator key="[0, 1]" keyValue="[0, 0.35]" fieldToInterp="logoGlow.opacity" />
+            <FloatFieldInterpolator key="[0.2, 0.9]" keyValue="[0, 1]" fieldToInterp="letter0.opacity" />
+            <FloatFieldInterpolator key="[0.2, 0.9]" keyValue="[0, 1]" fieldToInterp="letter1.opacity" />
+            <FloatFieldInterpolator key="[0.2, 0.9]" keyValue="[0, 1]" fieldToInterp="letter2.opacity" />
+            <FloatFieldInterpolator key="[0.2, 0.9]" keyValue="[0, 1]" fieldToInterp="letter3.opacity" />
+            <FloatFieldInterpolator key="[0.2, 0.9]" keyValue="[0, 1]" fieldToInterp="letter4.opacity" />
+            <FloatFieldInterpolator key="[0.2, 0.9]" keyValue="[0, 1]" fieldToInterp="letter5.opacity" />
+        </Animation>
+    </children>
+</component>

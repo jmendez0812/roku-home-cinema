@@ -251,7 +251,9 @@ public static class Artwork {
     }
 
     // The MENDEZ word mark, 156 units wide and 46 high, with a blue arc above it.
-    static void Logo(Graphics g, float x, float y, float s) {
+    static void Logo(Graphics g, float x, float y, float s) { Letters(g, x, y, s); Arc(g, x, y, s); }
+
+    static void Letters(Graphics g, float x, float y, float s) {
         using (var pen = new Pen(Color.White, 3.2f * s)) {
             pen.LineJoin = LineJoin.Miter;
             Func<float, float, PointF> at = (px, py) => new PointF(x + px * s, y + py * s);
@@ -270,6 +272,9 @@ public static class Artwork {
             }
             g.DrawLines(pen, new[] { at(138, 27.6f), at(153, 27.6f), at(139, 44.4f), at(155, 44.4f) });
         }
+    }
+
+    static void Arc(Graphics g, float x, float y, float s) {
         using (var brush = new LinearGradientBrush(new RectangleF(x - 2 * s, y, 124 * s, 24 * s), Color.FromArgb(0, 0, 168, 255), Color.FromArgb(255, 0, 168, 255), 0f)) {
             var blend = new ColorBlend(3);
             blend.Colors = new[] { Color.FromArgb(0, 0, 168, 255), Color.FromArgb(255, 60, 190, 255), Color.FromArgb(0, 0, 168, 255) };
@@ -283,6 +288,28 @@ public static class Artwork {
         var b = new Bitmap(164, 54, PixelFormat.Format32bppArgb);
         using (var g = Start(b)) Logo(g, 3, 3, 1);
         Png(b, "logo.png");
+    }
+
+    // The splash screen's logo in parts, so the app can animate it. Positions must match AnimatedLogo.xml.
+    public static void LogoParts(float s) {
+        int[] left = { -4, 126, 216, 334, 445, 531 }, width = { 107, 71, 99, 83, 71, 91 };
+        for (int i = 0; i < 6; i++) {
+            var b = new Bitmap(width[i], 119, PixelFormat.Format32bppArgb);
+            using (var g = Start(b)) Letters(g, -left[i], -78, s);
+            Png(b, "logo_" + i + ".png");
+        }
+        var arc = new Bitmap(481, 87, PixelFormat.Format32bppArgb);
+        using (var g = Start(arc)) Arc(g, 4, -7, s);
+        Png(arc, "logo_arc.png");
+        // White, so the app can give them the colour of the hour. The glow is drawn at a quarter of its size.
+        Png(Paint(250, 140, (x, y) => {
+            double dx = (x - 124.5) / 125, dy = (y - 69.5) / 70, d = dx * dx + dy * dy;
+            return new double[] { 255, 255, 255, .6 * Math.Exp(-d * 3.2) * Smooth((1 - d) / .5) };
+        }), "logo_glow.png");
+        Png(Paint(96, 96, (x, y) => {
+            double d = Math.Sqrt(Math.Pow(x - 47.5, 2) + Math.Pow(y - 47.5, 2));
+            return new double[] { 255, 255, 255, (Clamp(9 - d) + .55 * Math.Exp(-d * d / 260)) * Clamp((47 - d) / 8) };
+        }), "logo_light.png");
     }
 
     public static void Brand(int w, int h, double width, string name) {
@@ -360,6 +387,7 @@ Get-ChildItem $out -File | Remove-Item
 [Artwork]::Preview(528, 392)
 [Artwork]::Chip()
 [Artwork]::LogoFile()
+[Artwork]::LogoParts(1920 * 0.32 / 156)
 foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle', 'search', 'sort', 'filter', 'pause', 'check') { [Artwork]::Icon($kind) }
 
 # Sky and light colours for the stand-in landscapes

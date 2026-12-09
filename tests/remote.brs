@@ -5,7 +5,13 @@ sub Main()
     m.scene = scene
     tasks = scene.findNode("scanTask")
     state = scene.findNode("stateTask")
+    testEntrance()
     tasks.status = { state: "waiting" }
+    check("the show goes on without a drive", scene.findNode("entranceFade").control = "start", false)
+    press("OK")
+    check("a button opens the app", scene.findNode("entranceFade").control, "start")
+    scene.findNode("entranceFade").state = "stopped"
+    check("entrance is gone", scene.findNode("entrance").visible, false)
     check("message without a drive", scene.findNode("message").visible, true)
     check("back closes the app without a drive", press("back"), false)
 
@@ -169,6 +175,60 @@ sub Main()
         expectHighlight("mixed press " + i.ToStr() + " " + key)
     end for
     if m.failures = 0 then print "FINISHED"
+end sub
+
+' Uses screens of its own. Leaves the main one with its show running.
+sub testEntrance()
+    main = m.scene
+    ' The whole show: clip, logo over its dark end, then the home screen
+    m.scene = CreateObject("roSGNode", "HomeScene")
+    view = childById(m.scene, "entrance")
+    body = childById(view, "entranceBody")
+    clip = childById(body, "entranceClip")
+    logo = childById(body, "entranceLogo")
+    fade = childById(view, "entranceFade")
+    m.scene.callFunc("startEntrance", true)
+    check("clip plays", clip.control, "play")
+    check("splash stays until it does", childById(body, "entranceCover").visible, true)
+    clip.duration = 6
+    clip.state = "playing"
+    check("then the clip shows", childById(body, "entranceCover").visible, false)
+    loadDrive(childById(m.scene, "scanTask"))
+    clip.position = 3
+    check("no logo yet", logo.visible, false)
+    clip.position = 4.2
+    check("logo at the end", logo.visible, true)
+    check("clip goes on", clip.control, "play")
+    clip.state = "finished"
+    check("waits for the logo", fade.control = "start", false)
+    logo.isDone = true
+    check("then the app opens", fade.control, "start")
+    check("remote works at once", press("right"), true)
+
+    ' Skipped before the library is there
+    m.scene = CreateObject("roSGNode", "HomeScene")
+    view = childById(m.scene, "entrance")
+    body = childById(view, "entranceBody")
+    clip = childById(body, "entranceClip")
+    m.scene.callFunc("startEntrance", true)
+    clip.state = "playing"
+    check("Back only skips", press("back"), true)
+    check("clip stops", clip.control, "stop")
+    check("logo stays", childById(body, "entranceLogo").visible, true)
+    check("nothing to open yet", childById(view, "entranceFade").control = "start", false)
+    check("then Back closes the app", press("back"), false)
+    loadDrive(childById(m.scene, "scanTask"))
+    check("opens with the library", childById(view, "entranceFade").control, "start")
+
+    ' A clip that fails leaves the logo
+    m.scene = CreateObject("roSGNode", "HomeScene")
+    body = childById(childById(m.scene, "entrance"), "entranceBody")
+    m.scene.callFunc("startEntrance", true)
+    childById(body, "entranceClip").state = "error"
+    check("logo after a broken clip", childById(body, "entranceLogo").visible, true)
+
+    m.scene = main
+    main.callFunc("startEntrance", false)
 end sub
 
 ' Starts and ends on the home screen's Play button.

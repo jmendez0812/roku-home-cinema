@@ -9,7 +9,7 @@ import test from 'node:test';
 
 const root = resolve('dist/remote-test');
 const stubs = {
-  Animation: ['control:string', 'duration:float', 'easeFunction:string', 'repeat:boolean'],
+  Animation: ['control:string', 'state:string', 'duration:float', 'easeFunction:string', 'repeat:boolean'],
   FloatFieldInterpolator: ['key:floatarray', 'keyValue:floatarray', 'fieldToInterp:string'],
   Vector2DFieldInterpolator: ['key:floatarray', 'keyValue:array', 'fieldToInterp:string'],
   Task: ['control:string', 'functionName:string'],
@@ -35,7 +35,7 @@ test('remote control on the real screens', () => {
     writeFileSync(file, readFileSync(file, 'utf8').replace(/<script[^>]*\/>/g, ''));
   }
   const scene = `${root}/components/HomeScene.xml`;
-  writeFileSync(scene, readFileSync(scene, 'utf8').replace('extends="Scene">', 'extends="Scene"><interface><function name="onKeyEvent" /><function name="onHold" /><function name="prepareVideo" /><function name="onRest" /><function name="releaseVideos" /></interface>'));
+  writeFileSync(scene, readFileSync(scene, 'utf8').replace('<interface>', '<interface><function name="onKeyEvent" /><function name="onHold" /><function name="prepareVideo" /><function name="onRest" /><function name="releaseVideos" />'));
 
   const player = `${root}/components/PlayerView.xml`;
   writeFileSync(player, readFileSync(player, 'utf8').replace('</interface>', '<function name="onKeyEvent" /><function name="jump" /><function name="onStartTimer" /><function name="onRepeat" /><function name="onHideTimer" /></interface>'));

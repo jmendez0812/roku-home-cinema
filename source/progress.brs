@@ -32,6 +32,13 @@ function IsWorthKeeping(position as integer, duration as integer) as boolean
     return duration >= 120 and position < duration * 0.95
 end function
 
+' True for a video watched to its end. This is remembered for good, unlike progress.
+function IsWatchedThrough(change as object) as boolean
+    if change.duration > 0 and change.duration < 120 then return false
+    if change.isFinished <> invalid and change.isFinished then return true
+    return change.duration > 0 and change.position >= change.duration * 0.95
+end function
+
 ' IDs, most recently watched first
 function NewestProgress(entries as object) as object
     list = []

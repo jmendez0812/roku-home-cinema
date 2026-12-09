@@ -13,13 +13,26 @@ sub keepProgress()
         entry = DecodeProgress(section.Read(id))
         if entry <> invalid then entries[id] = entry
     end for
-    print "[HomeCinema] Progress: loaded "; entries.Count()
+    ' When each video was first watched to its end, about 25 bytes each. For the poster collection.
+    finished = CreateObject("roRegistrySection", "finished")
+    finishedLimit = 500
+    finishedCount = finished.GetKeyList().Count()
+    print "[HomeCinema] Progress: loaded "; entries.Count(); ", finished "; finishedCount
     m.top.entries = entries
 
     while true
         msg = wait(0, m.port)
         change = msg.GetData()
-        result = ApplyProgress(entries, change, CreateObject("roDateTime").AsSeconds(), limit)
+        now = CreateObject("roDateTime").AsSeconds()
+        if IsWatchedThrough(change) and finishedCount < finishedLimit and not finished.Exists(change.id)
+            if finished.Write(change.id, now.ToStr()) and finished.Flush()
+                finishedCount = finishedCount + 1
+                print "[HomeCinema] Progress: finished "; finishedCount
+            else
+                print "[HomeCinema] Progress: could not remember a finished video"
+            end if
+        end if
+        result = ApplyProgress(entries, change, now, limit)
         saved = true
         if result.written <> "" then saved = section.Write(result.written, EncodeProgress(entries[result.written]))
         for each id in result.deleted

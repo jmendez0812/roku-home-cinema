@@ -148,9 +148,7 @@ sub onState()
         onPlaybackError()
     else if state = "finished"
         ' Watched to the end, so it leaves Continue Watching.
-        m.lastPosition = 0
-        m.isSettled = true
-        saveProgress()
+        m.top.stateTask.save = { id: m.item.videoId, position: 0, duration: videoLength(), isFinished: true }
         closePlayer()
     else if state = "error"
         onPlaybackError()

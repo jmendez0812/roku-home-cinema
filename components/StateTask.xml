@@ -4,7 +4,7 @@
     <interface>
         <!-- { videoId: { position, duration, time } }, set after loading and after every change -->
         <field id="entries" type="assocarray" alwaysNotify="true" />
-        <!-- { id, position, duration }. Position 0 forgets the video. -->
+        <!-- { id, position, duration }. Position 0 forgets the video. isFinished: true when it played to its end. -->
         <field id="save" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/source/progress.brs" />

@@ -5,8 +5,9 @@ sub Main()
     port = CreateObject("roMessagePort")
     screen = CreateObject("roSGScreen")
     screen.SetMessagePort(port)
-    screen.CreateScene("HomeScene")
+    scene = screen.CreateScene("HomeScene")
     screen.Show()
+    scene.callFunc("startEntrance", CreateObject("roFileSystem").Exists("pkg:/videos/entrance.mp4"))
 
     while true
         msg = wait(0, port)
