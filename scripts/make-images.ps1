@@ -312,6 +312,162 @@ public static class Artwork {
         }), "logo_light.png");
     }
 
+    // ---- The shows before a movie. Sizes must match BeforeMovie.xml and BeforeMovie.brs. ----
+
+    static double Around(double x, double y, double c) { return Math.Sqrt((x - c) * (x - c) + (y - c) * (y - c)); }
+
+    // Angle from the top of a circle, clockwise, between -pi and pi
+    static double FromTop(double x, double y, double c) {
+        double a = Math.Atan2(y - c, x - c) + Math.PI / 2;
+        return a > Math.PI ? a - 2 * Math.PI : a;
+    }
+
+    static Bitmap RingPicture(int size, double r, double width, double[] colour, double alpha, double glow) {
+        double c = size / 2.0 - .5;
+        return Paint(size, size, (x, y) => {
+            double d = Math.Abs(Around(x, y, c) - r);
+            return Over(colour, Clamp(width / 2 + .5 - d) * alpha, colour, glow * Math.Exp(-d * d / 260));
+        });
+    }
+
+    // A light at the top of a circle with a tail behind it. The app turns it clockwise.
+    static Bitmap Comet(int size, double r, double tail, double width, double[] colour, double head) {
+        double c = size / 2.0 - .5;
+        return Paint(size, size, (x, y) => {
+            double a = FromTop(x, y, c), d = Math.Abs(Around(x, y, c) - r);
+            double fade = a <= 0 && a >= -tail ? Math.Pow(1 + a / tail, 2) : 0;
+            double trail = (Clamp(width / 2 + .5 - d) + .45 * Math.Exp(-d * d / 90)) * fade;
+            double h = Math.Sqrt((x - c) * (x - c) + (y - c + r) * (y - c + r));
+            double glow = Clamp(head - h) + .7 * Math.Exp(-h * h / (head * head * 5));
+            return Over(White, Clamp(head * .55 - h), colour, Clamp(trail + glow));
+        });
+    }
+
+    public static void ShowParts() {
+        // Logo and sound: a line of blue light under the logo
+        Png(Paint(1200, 80, (x, y) => {
+            double u = (x - 599.5) / 600, v = y - 39.5, along = Math.Pow(Clamp(1 - u * u), 1.6);
+            return Over(White, Clamp(1.4 - Math.Abs(v)) * along, Blue, .6 * Math.Exp(-v * v / 110) * along);
+        }), "show_beam.png");
+
+        // Modern: a fine ring and a small light circling it
+        Png(RingPicture(600, 260, 2, White, .28, 0), "show_ring_modern.png");
+        Png(Comet(600, 260, .7, 2, Blue, 6), "show_dot_modern.png");
+
+        // NOVA: neon ring and comet on near-black with a blue glow
+        Png(RingPicture(700, 290, 4, new double[] { 70, 196, 255 }, 1, .5), "show_ring_nova.png");
+        Png(Comet(700, 290, 1.5, 6, Blue, 10), "show_dot_nova.png");
+        Jpeg(Paint(960, 540, (x, y) => {
+            double dx = (x - 479.5) / 540, dy = (y - 269.5) / 540, g = .55 * Math.Exp(-(dx * dx + dy * dy) / .09);
+            return new double[] { Mix(5, 0, g), Mix(6, 80, g), Mix(8, 150, g), 1 };
+        }), "show_bg_nova.jpg", 90);
+
+        // Vintage film: a sepia leader with a crosshair, rings, a sweeping hand and scratches
+        var grain = new Random(3);
+        Jpeg(Paint(960, 540, (x, y) => {
+            double dx = (x - 479.5) / 540, dy = (y - 269.5) / 540, light = Mix(1, .22, Smooth(Math.Sqrt(dx * dx + dy * dy) / .8));
+            double n = (grain.NextDouble() - .5) * 20;
+            var c = new double[] { 206 * light + n, 172 * light + n, 120 * light + n, 1 };
+            double line = Math.Max(Clamp(1.3 - Math.Abs(x - 479.5)), Clamp(1.3 - Math.Abs(y - 269.5)));
+            for (int i = 0; i < 3; i++) c[i] = Mix(c[i], 46, line * .75);
+            return c;
+        }), "show_bg_vintage.jpg", 88);
+        var brown = new double[] { 46, 34, 24 };
+        Png(Paint(800, 800, (x, y) => {
+            double d = Around(x, y, 399.5);
+            return new double[] { brown[0], brown[1], brown[2], .85 * Math.Max(Clamp(4.5 - Math.Abs(d - 360)), Clamp(2 - Math.Abs(d - 300))) };
+        }), "show_ring_vintage.png");
+        Png(Paint(800, 800, (x, y) => {
+            double a = FromTop(x, y, 399.5), d = Around(x, y, 399.5);
+            if (d > 392) return new double[] { 0, 0, 0, 0 };
+            double wedge = a <= 0 && a >= -.6 ? .32 * (1 + a / .6) : 0;
+            double hand = y < 400 ? Clamp(2.2 - Math.Abs(x - 399.5)) * .9 : 0;
+            return new double[] { brown[0], brown[1], brown[2], Clamp(wedge + hand) };
+        }), "show_hand_vintage.png");
+        var rs = new Random(11);
+        var lines = new double[7]; var lineAlpha = new double[7];
+        for (int i = 0; i < 7; i++) { lines[i] = rs.Next(960); lineAlpha[i] = .15 + rs.NextDouble() * .35; }
+        var specks = new double[45, 4];
+        for (int i = 0; i < 45; i++) { specks[i, 0] = rs.Next(960); specks[i, 1] = rs.Next(540); specks[i, 2] = .6 + rs.NextDouble() * 2.4; specks[i, 3] = rs.NextDouble(); }
+        Png(Paint(960, 540, (x, y) => {
+            double light = 0, dark = 0;
+            for (int i = 0; i < 7; i++) light = Math.Max(light, Clamp(.9 - Math.Abs(x - lines[i] - Math.Sin(y * .02 + i) * 2)) * lineAlpha[i]);
+            for (int i = 0; i < 45; i++) {
+                double d = Math.Sqrt(Math.Pow(x - specks[i, 0], 2) + Math.Pow(y - specks[i, 1], 2));
+                if (specks[i, 3] < .6) dark = Math.Max(dark, Clamp(specks[i, 2] - d) * .7); else light = Math.Max(light, Clamp(specks[i, 2] - d) * .6);
+            }
+            return dark > light ? new double[] { 30, 22, 14, dark } : new double[] { 255, 246, 225, light };
+        }), "show_scratch.png");
+
+        // Luxury theater: red velvet folds and a gold art deco ring
+        Jpeg(Paint(960, 540, (x, y) => {
+            double fold = .5 + .5 * Math.Sin(x / 960.0 * Math.PI * 2 * 7 + Math.Sin(x * .013) * 1.4);
+            double shade = (.35 + .65 * Math.Pow(fold, 1.4)) * Mix(1, .35, Smooth(Math.Abs(x - 479.5) / 480));
+            double dx = (x - 479.5) / 540, dy = (y - 140.0) / 540, warm = .22 * Math.Exp(-(dx * dx + dy * dy) / .12);
+            shade *= Mix(1, .45, Smooth((double)y / 540 - .3));
+            return new double[] { Mix(118 * shade, 255, warm), Mix(10 * shade, 190, warm), Mix(20 * shade, 110, warm), 1 };
+        }), "show_bg_luxury.jpg", 90);
+        Png(Paint(700, 700, (x, y) => {
+            double c = 349.5, d = Around(x, y, c), a = FromTop(x, y, c);
+            double t = Clamp(1 - y / 700.0 + .15 * Math.Sin(x * .02));
+            var gold = new double[] { Mix(150, 255, t), Mix(104, 224, t), Mix(40, 150, t) };
+            double line = Math.Max(Clamp(3 - Math.Abs(d - 300)), Clamp(1.4 - Math.Abs(d - 272)));
+            // Twelve small diamonds on the outer ring
+            double step = Math.PI / 6, nearest = Math.Round(a / step) * step;
+            double along = (a - nearest) * 300, across = d - 300;
+            line = Math.Max(line, Clamp(10 - (Math.Abs(along) * 1.6 + Math.Abs(across))));
+            return new double[] { gold[0], gold[1], gold[2], line };
+        }), "show_ring_luxury.png");
+
+        // Theater doors: a lobby full of blue light behind two dark art deco doors
+        Jpeg(Paint(960, 540, (x, y) => {
+            double dx = (x - 479.5) / 540, dy = (y - 269.5) / 540;
+            double g = .7 * Math.Exp(-(dx * dx / .05 + dy * dy / .5));
+            foreach (double bar in new[] { -.42, -.3, .3, .42 }) g += .5 * Math.Exp(-Math.Pow((dx - bar) * 90, 2)) * Clamp(1 - Math.Abs(dy) * 2.6);
+            g = Clamp(g);
+            return new double[] { Mix(5, 90, g), Mix(6, 200, g), Mix(8, 255, g), 1 };
+        }), "show_lobby.jpg", 90);
+        var door = Paint(960, 1080, (x, y) => {
+            double sheen = .07 * Math.Exp(-Math.Pow((x - 640) / 260.0, 2)) * (1 - .4 * y / 1080.0);
+            var c = Over(White, sheen, new double[] { 9, 11, 16 }, 1);
+            // Light from the lobby through the gap between the doors
+            return Over(new double[] { 90, 200, 255 }, .9 * Math.Exp(-(959 - x) / 3.0), c, 1);
+        });
+        using (var g = Start(door)) {
+            var gold = Color.FromArgb(255, 201, 160, 92);
+            using (var pen = new Pen(gold, 5)) g.DrawRectangle(pen, 60, 60, 840, 960);
+            using (var pen = new Pen(Color.FromArgb(170, 201, 160, 92), 2)) {
+                g.DrawRectangle(pen, 92, 92, 776, 896);
+                // Sun rays around a round window
+                for (int i = 0; i < 24; i++) {
+                    double t = i * Math.PI / 12;
+                    float c = (float)Math.Cos(t), s = (float)Math.Sin(t);
+                    g.DrawLine(pen, 480 + c * 140, 380 + s * 140, 480 + c * (i % 2 == 0 ? 270 : 220), 380 + s * (i % 2 == 0 ? 270 : 220));
+                }
+                // Two diamonds on the lower panel
+                g.DrawPolygon(pen, new[] { new PointF(480, 600), new PointF(640, 780), new PointF(480, 960), new PointF(320, 780) });
+                g.DrawPolygon(pen, new[] { new PointF(480, 650), new PointF(596, 780), new PointF(480, 910), new PointF(364, 780) });
+            }
+            using (var path = new GraphicsPath()) {
+                path.AddEllipse(360, 260, 240, 240);
+                using (var glow = new PathGradientBrush(path)) {
+                    glow.CenterColor = Color.FromArgb(255, 150, 222, 255);
+                    glow.SurroundColors = new[] { Color.FromArgb(255, 0, 70, 140) };
+                    g.FillPath(glow, path);
+                }
+            }
+            using (var pen = new Pen(gold, 6)) g.DrawEllipse(pen, 360, 260, 240, 240);
+            using (var pen = new Pen(gold, 2)) g.DrawEllipse(pen, 346, 246, 268, 268);
+            // A brass handle by the gap
+            using (var brush = new LinearGradientBrush(new Rectangle(866, 0, 22, 10), Color.FromArgb(255, 120, 86, 40), Color.FromArgb(255, 240, 206, 130), 0f))
+            using (var bar = Box(866, 470, 22, 310, 11)) g.FillPath(brush, bar);
+        }
+        var right = (Bitmap)door.Clone();
+        right.RotateFlip(RotateFlipType.RotateNoneFlipX);
+        Jpeg(door, "show_door_left.jpg", 90);
+        Jpeg(right, "show_door_right.jpg", 90);
+    }
+
     public static void Brand(int w, int h, double width, string name) {
         var b = Paint(w, h, (x, y) => {
             double dx = ((double)x / w - .5) * w / h, dy = (double)y / h - 1.15, a = .3 * Math.Exp(-(dx * dx * .5 + dy * dy) / .22);
@@ -388,6 +544,7 @@ Get-ChildItem $out -File | Remove-Item
 [Artwork]::Chip()
 [Artwork]::LogoFile()
 [Artwork]::LogoParts(1920 * 0.32 / 156)
+[Artwork]::ShowParts()
 foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle', 'search', 'sort', 'filter', 'pause', 'check') { [Artwork]::Icon($kind) }
 
 # Sky and light colours for the stand-in landscapes

@@ -33,3 +33,17 @@ sub finishLogo()
     m.top.findNode("logoLight").opacity = 0
     m.top.isDone = true
 end sub
+
+' Stops and hides everything, ready to play again.
+sub hideLogo()
+    if m.show <> invalid
+        m.show.unobserveField("state")
+        m.show.control = "stop"
+    end if
+    for each id in m.parts
+        m.top.findNode(id).opacity = 0
+    end for
+    m.top.findNode("logoLight").opacity = 0
+    m.top.findNode("logoGlow").opacity = 0
+    m.top.isDone = false
+end sub

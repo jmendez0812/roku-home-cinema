@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/source/library.brs" />
     <script type="text/brightscript" uri="pkg:/source/tracks.brs" />
     <script type="text/brightscript" uri="pkg:/source/playback.brs" />
+    <script type="text/brightscript" uri="pkg:/source/beforemovie.brs" />
     <script type="text/brightscript" uri="PlayerView.brs" />
     <children>
         <Video id="video" width="1920" height="1080" notificationInterval="1" enableUI="false" visible="false" />
@@ -47,6 +48,9 @@
             <TrackList id="audioList" translation="[50, 36]" heading="Audio" />
             <TrackList id="subtitleList" translation="[660, 36]" heading="Subtitles" />
         </Group>
+
+        <!-- The show before a movie, while it loads -->
+        <BeforeMovie id="show" visible="false" />
 
         <Timer id="settleTimer" duration="10" />
         <!-- In case the TV never says that a video can't be played -->

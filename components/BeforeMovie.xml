@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The show before a movie: the logo, a countdown or theater doors, with sound. Pictures only, so the movie can load
+     behind it. The pictures come from scripts/make-images.ps1 and the sounds from scripts/make-sounds.mjs. -->
+<component name="BeforeMovie" extends="Group">
+    <interface>
+        <!-- Set to true when a show ends by itself or is skipped, not when it is stopped -->
+        <field id="ended" type="boolean" alwaysNotify="true" />
+        <!-- playShow("logo", "modern", "vintage", "luxury", "nova" or "doors") -->
+        <function name="playShow" />
+        <function name="skipShow" />
+        <function name="stopShow" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/beforemovie.brs" />
+    <script type="text/brightscript" uri="pkg:/source/entrance.brs" />
+    <script type="text/brightscript" uri="BeforeMovie.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x050608FF" />
+
+        <Group id="logoShow" visible="false">
+            <AnimatedLogo id="showLogo" translation="[653, 430]" />
+            <Poster id="showBeam" translation="[360, 660]" width="1200" height="80" scaleRotateCenter="[600, 40]" opacity="0" />
+        </Group>
+
+        <Group id="countdown" visible="false">
+            <Poster id="countBg" width="1920" height="1080" />
+            <Poster id="countGlow" translation="[460, 260]" width="1000" height="560" uri="pkg:/images/logo_glow.png" opacity="0" />
+            <Poster id="countRing" />
+            <Poster id="countHand" />
+            <Label id="number0" text="5" width="1920" height="1080" horizAlign="center" vertAlign="center" scaleRotateCenter="[960, 540]" opacity="0" />
+            <Label id="number1" text="4" width="1920" height="1080" horizAlign="center" vertAlign="center" scaleRotateCenter="[960, 540]" opacity="0" />
+            <Label id="number2" text="3" width="1920" height="1080" horizAlign="center" vertAlign="center" scaleRotateCenter="[960, 540]" opacity="0" />
+            <Label id="number3" text="2" width="1920" height="1080" horizAlign="center" vertAlign="center" scaleRotateCenter="[960, 540]" opacity="0" />
+            <Label id="number4" text="1" width="1920" height="1080" horizAlign="center" vertAlign="center" scaleRotateCenter="[960, 540]" opacity="0" />
+            <Poster id="countScratch" width="1920" height="1080" visible="false" />
+        </Group>
+
+        <Group id="doorsShow" visible="false">
+            <Poster id="lobby" width="1920" height="1080" />
+            <Poster id="doorLeft" width="960" height="1080" scaleRotateCenter="[0, 540]" />
+            <Poster id="doorRight" translation="[960, 0]" width="960" height="1080" scaleRotateCenter="[960, 540]" />
+            <Rectangle id="doorCover" width="1920" height="1080" color="0x050608FF" />
+        </Group>
+
+        <!-- 5.5 s. The logo itself starts after logoDelay. -->
+        <Animation id="logoAnim" duration="5.5" easeFunction="linear">
+            <Vector2DFieldInterpolator key="[0.25, 0.55]" keyValue="[[0, 1], [1, 1]]" fieldToInterp="showBeam.scale" />
+            <FloatFieldInterpolator key="[0.25, 0.3, 0.8, 0.95]" keyValue="[0, 1, 1, 0]" fieldToInterp="showBeam.opacity" />
+            <FloatFieldInterpolator key="[0, 0.84, 0.98]" keyValue="[1, 1, 0]" fieldToInterp="logoShow.opacity" />
+        </Animation>
+        <Timer id="logoDelay" duration="0.6" />
+
+        <!-- 5.6 s: a second for each number, then black. Keys are set in BeforeMovie.brs. -->
+        <Animation id="countAnim" duration="5.6" easeFunction="linear">
+            <FloatFieldInterpolator id="countFade" fieldToInterp="countdown.opacity" />
+            <FloatFieldInterpolator id="handTurn" fieldToInterp="countHand.rotation" />
+            <FloatFieldInterpolator id="glowPulse" fieldToInterp="countGlow.opacity" />
+            <FloatFieldInterpolator id="show0" fieldToInterp="number0.opacity" />
+            <FloatFieldInterpolator id="show1" fieldToInterp="number1.opacity" />
+            <FloatFieldInterpolator id="show2" fieldToInterp="number2.opacity" />
+            <FloatFieldInterpolator id="show3" fieldToInterp="number3.opacity" />
+            <FloatFieldInterpolator id="show4" fieldToInterp="number4.opacity" />
+            <Vector2DFieldInterpolator id="grow0" fieldToInterp="number0.scale" />
+            <Vector2DFieldInterpolator id="grow1" fieldToInterp="number1.scale" />
+            <Vector2DFieldInterpolator id="grow2" fieldToInterp="number2.scale" />
+            <Vector2DFieldInterpolator id="grow3" fieldToInterp="number3.scale" />
+            <Vector2DFieldInterpolator id="grow4" fieldToInterp="number4.scale" />
+        </Animation>
+        <!-- Vintage film: flicker and scratches that jump -->
+        <Animation id="flickerAnim" duration="0.5" repeat="true" easeFunction="linear">
+            <FloatFieldInterpolator key="[0, 0.2, 0.4, 0.6, 0.8, 1]" keyValue="[0.7, 0.3, 0.8, 0.4, 0.9, 0.7]" fieldToInterp="countScratch.opacity" />
+            <Vector2DFieldInterpolator key="[0, 0.25, 0.5, 0.75, 1]" keyValue="[[0, 0], [-6, 0], [4, 0], [-2, 0], [0, 0]]" fieldToInterp="countScratch.translation" />
+            <FloatFieldInterpolator key="[0, 0.3, 0.5, 0.8, 1]" keyValue="[1, 0.88, 1, 0.92, 1]" fieldToInterp="countBg.opacity" />
+        </Animation>
+
+        <!-- 4.8 s: black, the latch, the doors swing open into the light, black. Door keys are set in BeforeMovie.brs. -->
+        <Animation id="doorAnim" duration="4.8" easeFunction="linear">
+            <FloatFieldInterpolator key="[0, 0.083, 0.75, 0.958]" keyValue="[1, 0, 0, 1]" fieldToInterp="doorCover.opacity" />
+            <FloatFieldInterpolator key="[0.208, 0.625]" keyValue="[0.35, 1]" fieldToInterp="lobby.opacity" />
+            <Vector2DFieldInterpolator id="swingLeft" fieldToInterp="doorLeft.scale" />
+            <Vector2DFieldInterpolator id="swingRight" fieldToInterp="doorRight.scale" />
+        </Animation>
+
+        <SoundEffect id="showSound" />
+    </children>
+</component>

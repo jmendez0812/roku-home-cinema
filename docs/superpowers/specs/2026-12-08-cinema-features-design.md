@@ -34,3 +34,31 @@ evening (17 to 22) a marquee flickering on, night a slow moonrise.
 
 **Finished videos** are kept in the TV's registry, apart from progress: the ID and when it was first finished. That is 95% watched or
 played to the end, and at least two minutes long. Nothing shows this until round 5.
+
+## Round 2
+
+**One setting, "Before the movie"**, in Settings. OK steps through: Off, Logo and sound, Countdown: modern, Countdown: vintage
+film, Countdown: luxury theater, Countdown: NOVA, Theater doors. It starts at Off, so nothing gets slower until it is chosen. The
+background task that keeps progress saves it in the registry section `settings`.
+
+**When a show plays:** only for titles in the Movies section, and only when they start from the beginning (Play on a new title,
+or Start over). Resume, TV episodes, family videos and photos start at once. Any button skips the show; Back leaves the video.
+
+**The movie loads during the show** (Roku's prebuffer). When the show ends it starts at once if it is ready. If the file can't be
+loaded, the show still ends, and the usual message explains it.
+
+**The shows** are pictures drawn by `scripts/make-images.ps1`, animated on the TV, with an original sound made by
+`scripts/make-sounds.mjs` (WAV, played with `SoundEffect`). No recordings and no copied sounds.
+
+- Logo and sound, about 5.5 s: black, the MENDEZ logo builds in the style of the hour, a blue light spreads under it, then fades.
+  The sound grows from a low rumble to a warm chord that blooms when the logo is complete.
+- Countdown, about 5.6 s: 5 to 1, one second each, with a hand that sweeps the ring every second.
+  Modern: thin white numbers, a fine ring and a small blue light circling it, soft ticks.
+  Vintage film: sepia film leader with crosshair, a dark sweeping hand, flicker and scratches, projector clatter and beeps.
+  Luxury theater: gold numbers on red velvet, a gold art deco ring, a bell for each number and a warm chord at the end.
+  NOVA: neon blue numbers and ring on near-black with glow, synth blips and a rising sweep.
+- Theater doors, about 4.8 s: dark art deco doors with gold trim fill the screen, the latch clicks, they swing open towards you
+  into blue light, then black.
+
+My calls: Movies only (a countdown before every episode or family clip would get old); Back leaves the video instead of only
+skipping, because that is what Back does everywhere else in the player.

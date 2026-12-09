@@ -10,6 +10,9 @@ sub init()
         m[id] = m.top.findNode(id)
     end for
     m.isActive = false
+    m.isShowing = false
+    m.show = m.top.findNode("show")
+    m.show.observeField("ended", "onShowEnded")
     resetControls()
     ' { path, startAt, isReady } while a video loads ahead of time
     m.prepared = invalid
@@ -92,16 +95,40 @@ sub onRequest()
     m.savedPosition = m.startAt
     m.duration = 0
     resetControls()
-    m.clock = CreateObject("roTimespan")
     m.isActive = true
-    m.startTimer.control = "start"
-
-    m.loadingTitle.text = m.item.title
-    m.loadingText.text = "Starting. During the video, press Down for audio and subtitles."
-    m.loading.visible = true
     m.controls.title = m.item.title
     ' Not the video, which could keep some presses for itself
     m.top.setFocus(true)
+
+    settings = invalid
+    if m.top.stateTask <> invalid then settings = m.top.stateTask.settings
+    choice = invalid
+    if settings <> invalid then choice = settings.beforeMovie
+    show = ShowBeforeMovie(choice, m.item.sectionName, m.startAt)
+    if show <> ""
+        ' The movie loads while the show plays.
+        if not m.isPrepared
+            bufferPath()
+            m.isPrepared = true
+        end if
+        m.isShowing = true
+        m.loading.visible = false
+        m.show.callFunc("playShow", show)
+        return
+    end if
+    m.loadingTitle.text = m.item.title
+    m.loadingText.text = startingText()
+    beginPlayback()
+end sub
+
+function startingText() as string
+    return "Starting. During the video, press Down for audio and subtitles."
+end function
+
+sub beginPlayback()
+    m.clock = CreateObject("roTimespan")
+    m.startTimer.control = "start"
+    m.loading.visible = true
     if m.isPrepared
         showVideo()
     else
@@ -131,6 +158,10 @@ sub playPath()
 end sub
 
 sub onState()
+    if m.isShowing
+        if m.video.state = "error" then onShowLoadError()
+        return
+    end if
     if not m.isActive
         if m.prepared <> invalid and m.video.state = "error" then onPrepareError()
         return
@@ -208,10 +239,36 @@ sub onSettleTimeout()
     m.loading.visible = false
 end sub
 
+' ---- The show before a movie ----
+
+' Problems stay silent during the show. Playing the video afterwards explains them.
+sub onShowLoadError()
+    if m.pathIndex + 1 < m.paths.Count()
+        m.pathIndex = m.pathIndex + 1
+        bufferPath()
+    else
+        m.isPrepared = false
+    end if
+end sub
+
+' Black, without words, unless the movie takes a while. Then onStartTimer shows the usual text.
+sub onShowEnded()
+    if not m.isShowing then return
+    m.isShowing = false
+    m.loadingTitle.text = ""
+    m.loadingText.text = ""
+    if not m.isPrepared then m.pathIndex = 0
+    beginPlayback()
+end sub
+
 ' Some problems change nothing that the app is told about, so this looks for itself.
 sub onStartTimer()
     if not m.isActive or m.hasStarted then return
     seconds = m.clock.TotalSeconds()
+    if seconds >= 3 and m.loadingText.text = ""
+        m.loadingTitle.text = m.item.title
+        m.loadingText.text = startingText()
+    end if
     ' The first moments can still show the state of the video before.
     if (m.video.state = "error" and seconds >= 2) or seconds >= 30
         m.pathIndex = m.paths.Count() - 1
@@ -254,6 +311,10 @@ sub stopVideo()
 end sub
 
 sub closePlayer()
+    if m.isShowing
+        m.isShowing = false
+        m.show.callFunc("stopShow")
+    end if
     m.isActive = false
     stopVideo()
     m.loading.visible = false
@@ -465,6 +526,17 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not m.top.visible then return false
     stopHold()
     if not press then return true
+    if m.isShowing
+        ' Back leaves the movie. Any other button skips the show.
+        if key = "back"
+            m.isShowing = false
+            m.show.callFunc("stopShow")
+            closePlayer()
+        else
+            m.show.callFunc("skipShow")
+        end if
+        return true
+    end if
     if key = "back"
         if m.menu.visible
             closeMenu()

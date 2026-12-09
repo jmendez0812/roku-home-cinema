@@ -5,9 +5,12 @@
         <field id="action" type="assocarray" alwaysNotify="true" />
         <!-- What the last scan found -->
         <field id="summary" type="string" alias="summaryLabel.text" />
+        <!-- Holds and saves the settings -->
+        <field id="stateTask" type="node" />
         <function name="setActive" />
         <function name="handleKey" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/source/beforemovie.brs" />
     <script type="text/brightscript" uri="SettingsView.brs" />
     <children>
         <Label translation="[302, 56]" text="Settings" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
@@ -20,6 +23,10 @@
         <PillButton id="testButton" translation="[302, 310]" icon="info" text="SSD tests" />
         <Label translation="[582, 306]" text="Check what this TV can play" color="0xFFFFFFFF" font="font:SmallSystemFont" />
         <Label translation="[582, 344]" text="Uses the test clips from the PC, not your own videos" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
+
+        <PillButton id="showButton" translation="[302, 430]" icon="play" text="Before the movie" isWide="true" />
+        <Label id="showLabel" translation="[682, 426]" width="1100" color="0xFFFFFFFF" font="font:SmallSystemFont" />
+        <Label translation="[682, 464]" width="1100" text="Plays when a movie starts from the beginning. OK changes it. Any button skips it." color="0x9CA3AFFF" font="font:SmallestSystemFont" />
 
         <Label id="versionLabel" translation="[302, 960]" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
     </children>

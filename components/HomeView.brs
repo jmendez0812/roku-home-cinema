@@ -101,7 +101,7 @@ function startedItem(item as object, entry as object) as object
         posterPath: item.posterPath, backdropPath: item.backdropPath
         artNumber: item.artNumber, videoId: item.videoId, subtitleFiles: item.subtitleFiles
         progressPercent: percent, lengthSeconds: item.lengthSeconds
-        formatText: item.formatText, pictureNote: item.pictureNote
+        formatText: item.formatText, pictureNote: item.pictureNote, sectionName: item.sectionName
     })
     return copy
 end function

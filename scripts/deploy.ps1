@@ -20,7 +20,7 @@ $zipPath = Join-Path $root 'dist\home-cinema.zip'
 if (-not $EnvFile) { $EnvFile = Join-Path $root '.env' }
 
 # Only these go to the TV. Scripts, docs and .env are never packaged.
-$appItems = @('manifest', 'source', 'components', 'images')
+$appItems = @('manifest', 'source', 'components', 'images', 'sounds')
 # Made by .\entrance. Without it, the app opens with only its logo.
 if (Test-Path -LiteralPath (Join-Path $root 'videos\entrance.mp4')) { $appItems += 'videos' }
 

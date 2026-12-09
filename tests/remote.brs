@@ -112,6 +112,7 @@ sub Main()
     testLists(scene, state)
     testSearch()
     testPlayer(scene, state)
+    testBeforeMovie(scene, state)
     testAlbum(scene)
 
     ' Watching. Home rows started over, because progress changed while its banner was selected.
@@ -158,6 +159,18 @@ sub Main()
     end for
     expectPress("OK", "button Scan again")
     expectPress("down", "button SSD tests")
+    expectPress("down", "button Before the movie")
+    showLabel = scene.findNode("showLabel")
+    check("starts without a show", showLabel.text, "Off")
+    press("OK")
+    check("OK picks the next show", showLabel.text, "Logo and sound")
+    check("and saves it", state.saveSetting.value, "logo")
+    for i = 1 to 6
+        press("OK")
+    end for
+    check("goes round to Off", showLabel.text, "Off")
+    expectPress("down", "button Before the movie")
+    expectPress("up", "button SSD tests")
     expectPress("up", "button Scan again")
     expectPress("left", "sidebar 5")
     expectPress("back", "button Play")
@@ -463,6 +476,72 @@ sub testPlayer(scene as object, state as object)
     playerKey(player, "back")
     video.state = "stopped"
     expect("after the messages", "button Play")
+end sub
+
+' A movie from the start: the show plays while it loads. Ends where it started.
+sub testBeforeMovie(scene as object, state as object)
+    player = scene.findNode("player")
+    video = player.getChild(0)
+    show = childById(player, "show")
+    movie = CreateObject("roSGNode", "ContentNode")
+    movie.title = "Film"
+    movie.addFields({ filePath: "ext1:/Film.mkv", videoId: "film", subtitleFiles: [], sectionName: "movies", formatText: "", pictureNote: "" })
+    state.settings = { beforeMovie: "nova" }
+
+    player.visible = true
+    player.request = { item: movie, startAt: 0 }
+    check("show plays", show.visible, true)
+    check("movie loads behind it", video.control, "prebuffer")
+    check("movie hidden", video.visible, false)
+    check("NOVA numbers", childById(childById(show, "countdown"), "countRing").uri, "pkg:/images/show_ring_nova.png")
+    check("its sound", childById(show, "showSound").uri, "pkg:/sounds/show_nova.wav")
+    video.state = "buffering"
+    check("loading doesn't end it", show.visible, true)
+    playerKey(player, "right")
+    check("a button skips it", show.visible, false)
+    check("movie starts", video.control, "play")
+    check("without words at first", childById(childById(player, "loading"), "loadingTitle").text, "")
+    playerKey(player, "back")
+
+    ' Ends by itself
+    state.settings = { beforeMovie: "doors" }
+    player.visible = true
+    player.request = { item: movie, startAt: 0 }
+    check("doors open", childById(childById(show, "doorsShow"), "doorLeft").uri, "pkg:/images/show_door_left.jpg")
+    childById(show, "doorAnim").state = "stopped"
+    check("then the movie", video.control, "play")
+    check("pictures let go", childById(childById(show, "doorsShow"), "doorLeft").uri, "")
+    playerKey(player, "back")
+
+    ' Back leaves at once, and a file that fails still ends in the usual message
+    player.visible = true
+    player.request = { item: movie, startAt: 0 }
+    playerKey(player, "back")
+    check("Back leaves", player.visible, false)
+    check("and stops loading", video.control, "stop")
+    check("and the show", show.visible, false)
+    player.visible = true
+    player.request = { item: movie, startAt: 0 }
+    video.state = "error"
+    video.state = "error"
+    check("no message during the show", show.visible, true)
+    childById(show, "doorAnim").state = "stopped"
+    check("tries again after it", video.control, "play")
+    playerKey(player, "back")
+    video.state = "stopped"
+
+    ' Resuming and other sections start at once
+    player.visible = true
+    player.request = { item: movie, startAt: 600 }
+    check("no show when resuming", show.visible, false)
+    playerKey(player, "back")
+    movie.sectionName = "tv"
+    player.visible = true
+    player.request = { item: movie, startAt: 0 }
+    check("no show for episodes", show.visible, false)
+    playerKey(player, "back")
+    state.settings = {}
+    expect("after the shows", "button Play")
 end sub
 
 ' Starts and ends on the home screen's Play button.

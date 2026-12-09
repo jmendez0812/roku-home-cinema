@@ -40,6 +40,7 @@ sub init()
     m.stateTask.observeField("entries", "onEntries")
 
     m.player.stateTask = m.stateTask
+    m.settingsView.stateTask = m.stateTask
     m.testScreen.scanTask = m.scanTask
     setMessage("Looking for your drive", "")
     m.remote.setFocus(true)

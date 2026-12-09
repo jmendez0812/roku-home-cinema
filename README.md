@@ -112,6 +112,15 @@ The app can open with a short clip of your theater, followed by the MENDEZ logo.
 To go back to the logo alone, delete `videos\entrance.mp4` and deploy again. The logo's animation depends on the TV's clock:
 morning from 5, day from 11, evening from 17 and night from 22.
 
+## Before the movie
+
+In Settings, **Before the movie** chooses a short show for movies that start from the beginning: Off, Logo and sound, a
+countdown (modern, vintage film, luxury theater or NOVA) or Theater doors. OK changes it. The movie loads during the show, so it
+starts straight after. Resume, TV episodes, family videos and photos never get a show. Any button skips it; Back leaves the movie.
+
+The pictures are drawn by `scripts\make-images.ps1` and the sounds made by `node scripts\make-sounds.mjs`. Both are original and
+only need running again when the look or the sound changes.
+
 ## Admin page: pictures, titles and sections
 
 With the SSD plugged into this PC, run `.\admin E`. A page opens in your browser with every video on the SSD.
@@ -136,6 +145,7 @@ place, name and size, so moving, renaming or replacing the video means making th
 | Where | Button | What it does |
 |---|---|---|
 | Entrance | Any button | Skip it |
+| Show before a movie | Any button / Back | Skip it / Leave the movie |
 | Anywhere | Left from the first item | Open the sidebar |
 | Sidebar | OK or Right | Open that screen |
 | Continue Watching | OK | Resume at once |
@@ -183,11 +193,12 @@ source/        start-up code
 components/    screens
 images/        icons and splash screens
 videos/        the entrance clip, if you added one
+sounds/        the sounds of the shows before a movie
 scripts/       deploy.ps1, make-images.ps1 (artwork), make-pictures.mjs (stills and clips), make-photos.mjs (photo copies),
-               entrance.mjs and entrance-sound.mjs (entrance clip), admin.mjs (admin page), edits.mjs (its changes), names.mjs (automatic titles),
+               entrance.mjs and entrance-sound.mjs (entrance clip), make-sounds.mjs (show sounds), admin.mjs (admin page), edits.mjs (its changes), names.mjs (automatic titles),
                make-test-media.mjs (test clips)
 tests/         checks that run on the PC
 docs/          design and milestones
 ```
 
-Only `manifest`, `source`, `components`, `images` and `videos` are sent to the TV.
+Only `manifest`, `source`, `components`, `images`, `sounds` and `videos` are sent to the TV.

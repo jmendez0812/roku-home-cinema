@@ -302,9 +302,10 @@ sub addItems(parent as object, items as object)
             progressPercent: 0.0, clipPath: "", genreList: item.genres, addedAt: item.added
             sortTitle: item.sortTitle, searchText: SearchKey(item.title)
             lengthSeconds: 0, hdrText: "", audioText: "", subtitleText: ""
-            pictureNote: "", formatText: ""
+            pictureNote: "", formatText: "", sectionName: ""
         })
         if item.clip <> invalid then node.clipPath = item.clip
+        if item.category <> invalid then node.sectionName = item.category
         if item.photos <> invalid then node.addFields({ photoList: item.photos })
         if item.id <> "" and m.details.DoesExist(item.id) then node.update(m.details[item.id], false)
     end for

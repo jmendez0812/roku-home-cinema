@@ -6,6 +6,7 @@
         <!-- playLogo("morning", "day", "evening" or "night") -->
         <function name="playLogo" />
         <function name="finishLogo" />
+        <function name="hideLogo" />
     </interface>
     <script type="text/brightscript" uri="AnimatedLogo.brs" />
     <children>
