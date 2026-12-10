@@ -205,6 +205,30 @@ public static class Artwork {
     }
 
     // White line icons on a 40x40 grid. The app tints them.
+    // A five-pointed star around (cx, cy), pointing up
+    static PointF[] StarPoints(float cx, float cy, float outer, float inner) {
+        var points = new PointF[10];
+        for (int i = 0; i < 10; i++) {
+            double t = -Math.PI / 2 + i * Math.PI / 5;
+            float r = i % 2 == 0 ? outer : inner;
+            points[i] = new PointF(cx + r * (float)Math.Cos(t), cy + r * (float)Math.Sin(t));
+        }
+        return points;
+    }
+
+    // The collection's frames, around a poster card the size of ring_poster.png: a band just outside the poster's
+    // edge, with a sheen for the metals, and a glow.
+    public static void Frame(string name, double[] colour, double thickness, double glow, double sheen) {
+        Png(Paint(208 + Margin * 2, 312 + Margin * 2, (x, y) => {
+            double d = Edge(x, y, Margin, Margin, 208, 312, 14);
+            double band = Clamp(d + 1.5) * Clamp(thickness + .5 - d);
+            double shine = 1 + sheen * Math.Sin((x * .7 + y) / 26.0);
+            var shaded = new double[] { Math.Min(255, colour[0] * shine), Math.Min(255, colour[1] * shine), Math.Min(255, colour[2] * shine) };
+            double halo = d > thickness ? glow * Math.Exp(-(d - thickness) * (d - thickness) / 45) * Clamp((Margin - d) / 4) : 0;
+            return Over(shaded, band, colour, halo);
+        }), "frame_" + name + ".png");
+    }
+
     public static void Icon(string kind) {
         var b = new Bitmap(40, 40, PixelFormat.Format32bppArgb);
         using (var g = Start(b)) using (var pen = new Pen(Color.White, 2.6f)) {
@@ -227,6 +251,11 @@ public static class Artwork {
                 g.FillPolygon(Brushes.White, new[] { new PointF(12, 8), new PointF(32, 20), new PointF(12, 32) });
             } else if (kind == "pause") {
                 g.FillRectangle(Brushes.White, 11, 8, 6, 24); g.FillRectangle(Brushes.White, 23, 8, 6, 24);
+            } else if (kind == "star") {
+                g.FillPolygon(Brushes.White, StarPoints(20, 21, 18, 7.5f));
+            } else if (kind == "collection") {
+                using (var p = Box(9, 4, 22, 32, 3)) g.DrawPath(pen, p);
+                g.FillPolygon(Brushes.White, StarPoints(20, 19, 7.5f, 3.2f));
             } else if (kind == "check") {
                 using (var thick = new Pen(Color.White, 4f)) g.DrawLines(thick, new[] { new PointF(8, 21), new PointF(17, 30), new PointF(33, 11) });
             } else if (kind == "info") {
@@ -569,7 +598,13 @@ Get-ChildItem $out -File | Remove-Item
 [Artwork]::LogoParts(1920 * 0.32 / 156)
 [Artwork]::ShowParts()
 [Artwork]::RouletteParts()
-foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle', 'search', 'sort', 'filter', 'pause', 'check', 'roulette') { [Artwork]::Icon($kind) }
+[Artwork]::Frame('plain', [double[]](0, 168, 255), 3, 0.35, 0)
+[Artwork]::Frame('bronze', [double[]](205, 127, 50), 7, 0.3, 0.3)
+[Artwork]::Frame('silver', [double[]](205, 214, 228), 7, 0.35, 0.25)
+[Artwork]::Frame('gold', [double[]](255, 198, 64), 8, 0.5, 0.3)
+[Artwork]::Frame('neon', [double[]](70, 196, 255), 6, 0.95, 0)
+[Artwork]::Frame('platinum', [double[]](236, 240, 255), 9, 0.65, 0.2)
+foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle', 'search', 'sort', 'filter', 'pause', 'check', 'roulette', 'star', 'collection') { [Artwork]::Icon($kind) }
 
 # Sky and light colours for the stand-in landscapes
 $scenes = @(

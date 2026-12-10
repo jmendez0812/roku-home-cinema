@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["body", "picture", "mask", "titleLabel", "detailLabel", "started", "bar", "percentLabel", "ring"]
+    for each id in ["body", "picture", "mask", "titleLabel", "detailLabel", "started", "bar", "percentLabel", "ring", "frame", "badge", "noteLabel", "stars"]
         m[id] = m.top.findNode(id)
     end for
     m.style = ""
@@ -48,6 +48,39 @@ sub showItem(item as object, style as string, isStarted as boolean)
     m.hasPoster = (item.posterPath <> "")
     m.picture.uri = path
     updateTitle()
+    showCollected(item)
+end sub
+
+' Only the collection's cards have a frame. Its movies still to watch are dimmed.
+sub showCollected(item as object)
+    frame = item.collectFrame
+    if frame = invalid then frame = ""
+    m.frame.visible = (frame <> "")
+    m.badge.visible = (frame <> "")
+    if frame <> ""
+        m.frame.uri = "pkg:/images/frame_" + frame + ".png"
+        m.noteLabel.text = item.collectNote
+        count = item.collectStars
+        while m.stars.getChildCount() < count
+            star = m.stars.createChild("Poster")
+            star.uri = "pkg:/images/icon_star.png"
+            star.width = 28
+            star.height = 28
+            star.blendColor = "0xFFD25AFF"
+        end while
+        for i = 0 to m.stars.getChildCount() - 1
+            star = m.stars.getChild(i)
+            star.visible = (i < count)
+            star.translation = [174 - i * 30, 0]
+        end for
+    end if
+    isLocked = false
+    if item.isLocked <> invalid then isLocked = item.isLocked
+    if isLocked
+        m.picture.opacity = 0.28
+    else
+        m.picture.opacity = 1.0
+    end if
 end sub
 
 sub setStyle(style as string)

@@ -8,6 +8,8 @@
         <!-- startEntrance(whether the app has a clip) -->
         <function name="startEntrance" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/source/rows.brs" />
+    <script type="text/brightscript" uri="pkg:/source/collection.brs" />
     <script type="text/brightscript" uri="HomeScene.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x050608FF" />
@@ -18,6 +20,7 @@
         <LibraryView id="libraryView" visible="false" />
         <SearchView id="searchView" visible="false" />
         <RouletteView id="rouletteView" visible="false" />
+        <CollectionView id="collectionView" visible="false" />
         <SettingsView id="settingsView" visible="false" />
         <Sidebar id="sidebar" visible="false" />
         <PreviewWindow id="preview" visible="false" />
@@ -35,6 +38,7 @@
         <EntranceView id="entrance" />
 
         <GalleryView id="gallery" visible="false" />
+        <CollectedView id="collected" visible="false" />
         <Group id="notice" translation="[610, 970]" visible="false">
             <Rectangle width="700" height="66" color="0x111722FF" />
             <Label id="noticeText" width="700" height="66" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" font="font:SmallSystemFont" />

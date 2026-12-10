@@ -154,7 +154,7 @@ sub Main()
     ' Settings
     press("back")
     press("back")
-    for i = 1 to 6
+    for i = 1 to 7
         press("down")
     end for
     expectPress("OK", "button Scan again")
@@ -183,9 +183,10 @@ sub Main()
     expectPress("up", "button Before the movie")
     expectPress("up", "button SSD tests")
     expectPress("up", "button Scan again")
-    expectPress("left", "sidebar 6")
+    expectPress("left", "sidebar 7")
     testRoulette(scene, tasks)
     testGallery(scene, state)
+    testCollection(scene, state)
     expectPress("back", "button Play")
 
     ' Any mix of presses leaves exactly one thing highlighted.
@@ -786,6 +787,48 @@ sub testSearch()
 end sub
 
 ' Starts and ends with the sidebar on Settings.
+sub testCollection(scene as object, state as object)
+    collection = scene.findNode("collectionView")
+    rows = childById(collection, "rows")
+    ' Movie 3 was watched first, Movie 1 later and three times
+    state.finished = { movie3: { time: 1000, count: 1, nameKey: "" }, movie1: { time: 2000, count: 3, nameKey: "" } }
+    expectPress("up", "sidebar 6")
+    expectPress("OK", "card Movie 3")
+    check("collection summary", childById(collection, "summary").text, "2 of 20 collected  " + Chr(8226) + "  8 more for the silver frame")
+    card = rows.callFunc("focusedItem")
+    check("first poster", card.collectFrame + " " + Left(card.collectNote, 2), "bronze #1")
+    expectPress("right", "card Movie 1")
+    card = rows.callFunc("focusedItem")
+    check("second poster", card.collectFrame + " " + card.collectStars.ToStr(), "plain 2")
+    expectPress("down", "card Movie 4")
+    check("still to watch is dimmed", rows.callFunc("focusedItem").isLocked, true)
+    press("play")
+    check("plays from the collection", scene.findNode("player").request.item.title, "Movie 4")
+    scene.findNode("player").callFunc("onKeyEvent", "back", true)
+    expect("back from the movie", "card Movie 4")
+
+    ' Watched to the end: its poster flies in.
+    reveal = scene.findNode("collected")
+    state.finished = { movie3: { time: 1000, count: 1, nameKey: "" }, movie1: { time: 2000, count: 3, nameKey: "" }, movie2: { time: 3000, count: 1, nameKey: "" } }
+    state.collected = { id: "movie2", count: 1 }
+    check("the poster flies in", reveal.visible, true)
+    check("with its number", childById(childById(reveal, "words"), "numberLabel").text, "#3")
+    check("and a chime", childById(reveal, "chime").control, "play")
+    check("no gallery over it", scene.callFunc("onIdle") = invalid and scene.findNode("gallery").visible, false)
+    expectPress("down", "card Movie 3")
+    check("any button closes it", reveal.visible, false)
+    ' Seen again: a star instead
+    state.finished = { movie3: { time: 1000, count: 1, nameKey: "" }, movie1: { time: 2000, count: 3, nameKey: "" }, movie2: { time: 3000, count: 2, nameKey: "" } }
+    state.collected = { id: "movie2", count: 2 }
+    check("seen again", reveal.visible, false)
+    check("says so", scene.findNode("noticeText").text, "Seen 2 times. Another star for its poster.")
+    ' Family videos aren't collected.
+    state.collected = { id: "family1", count: 1 }
+    check("only movies", reveal.visible, false)
+    expectPress("left", "sidebar 6")
+    expectPress("down", "sidebar 7")
+end sub
+
 sub testGallery(scene as object, state as object)
     gallery = scene.findNode("gallery")
     music = childById(gallery, "music")
@@ -799,7 +842,7 @@ sub testGallery(scene as object, state as object)
     check("Play stops the music", music.control, "stop")
     check("and remembers", state.saveSetting.value, "off")
     check("the gallery stays", gallery.visible, true)
-    expectPress("down", "sidebar 6")
+    expectPress("down", "sidebar 7")
     check("other buttons close it", gallery.visible, false)
     check("and its music", music.control, "stop")
     scene.findNode("player").visible = true
@@ -814,6 +857,7 @@ sub testRoulette(scene as object, tasks as object)
     movies.getChild(2).genreList = ["Drama"]
     movies.getChild(4).genreList = ["Drama", "Comedy"]
     movies.getChild(4).lengthSeconds = 5000
+    press("up")
     press("up")
     expectPress("OK", "button Genre: Any")
     count = childById(roulette, "countLabel")
@@ -852,6 +896,7 @@ sub testRoulette(scene as object, tasks as object)
     expectPress("left", "button Genre: Any")
     expectPress("left", "sidebar 5")
     expectPress("down", "sidebar 6")
+    expectPress("down", "sidebar 7")
     movies.getChild(2).genreList = []
     movies.getChild(4).genreList = []
     movies.getChild(4).lengthSeconds = 0

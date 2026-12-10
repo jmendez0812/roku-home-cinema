@@ -4,10 +4,17 @@
     <interface>
         <!-- { videoId: { position, duration, time } }, set after loading and after every change -->
         <field id="entries" type="assocarray" alwaysNotify="true" />
-        <!-- { id, position, duration }. Position 0 forgets the video. isFinished: true when it played to its end. -->
+        <!-- { id, position, duration }. Position 0 forgets the video. isFinished: true when it played to its end.
+             playId: the same for every save of one viewing. nameKey: from the file's name and size. -->
         <field id="save" type="assocarray" alwaysNotify="true" />
         <!-- { name: value }, all text. Set after loading and after every change. -->
         <field id="settings" type="assocarray" />
+        <!-- { videoId: { time, count, nameKey } } for each video watched to its end. Set after loading and after every change. -->
+        <field id="finished" type="assocarray" alwaysNotify="true" />
+        <!-- { id, count } each time a video is watched to its end, once per viewing -->
+        <field id="collected" type="assocarray" alwaysNotify="true" />
+        <!-- { oldId, newId } for a finished video that was moved or renamed on the drive -->
+        <field id="rekey" type="assocarray" alwaysNotify="true" />
         <!-- { name, value } to change one setting -->
         <field id="saveSetting" type="assocarray" alwaysNotify="true" />
     </interface>

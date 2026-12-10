@@ -66,6 +66,30 @@ function DecodeProgress(text as string) as object
     return entry
 end function
 
+' A video watched to its end, stored as "time,count,nameKey": when it was first finished, how many times, and a key from its
+' file name and size that finds it again after it is moved. Videos finished before the collection have only the time.
+function DecodeFinished(text as string) as object
+    parts = text.Split(",")
+    entry = { time: Val(parts[0], 10), count: 1, nameKey: "" }
+    if entry.time <= 0 then return invalid
+    if parts.Count() >= 2 and Val(parts[1], 10) > 0 then entry.count = Val(parts[1], 10)
+    if parts.Count() >= 3 then entry.nameKey = parts[2]
+    return entry
+end function
+
+function EncodeFinished(entry as object) as string
+    return entry.time.ToStr() + "," + entry.count.ToStr() + "," + entry.nameKey
+end function
+
+' One more viewing to the end. Returns the entry to store.
+function AddFinish(old as dynamic, nameKey as string, now as integer) as object
+    if old = invalid then return { time: now, count: 1, nameKey: nameKey }
+    entry = { time: old.time, count: old.count + 1, nameKey: old.nameKey }
+    if entry.count > 99 then entry.count = 99
+    if nameKey <> "" then entry.nameKey = nameKey
+    return entry
+end function
+
 ' 4500 of 7200 seconds becomes "45 min left".
 function TimeLeftText(entry as object) as string
     if entry.duration <= 0 then return "Started"

@@ -90,7 +90,8 @@ delete it. Samples 3 and 4 are HDR10 clips labelled as Dolby Vision, so they tes
 With the SSD plugged into this PC, run `.\pictures E`, using its letter from File Explorer. For each video this makes a
 still and a 20-second silent clip in `_TVApp\pictures` on the SSD. It needs ffmpeg and stays on this PC. Videos are only
 read, never changed. You can stop it and run it again: finished videos are skipped. Run it again after adding,
-moving or renaming videos or photos.
+moving or renaming videos or photos. A video moved to another folder, or renamed after a change on the admin page, gets
+its pictures, clip and changes back instead of new ones; `.\admin` does the same when it opens.
 
 It also makes two copies of each photo in `_TVApp\photos`: a small one for the grid and one the size of the screen. They
 load faster than the originals, and sideways phone photos are turned upright. Copies of photos you deleted are removed.
@@ -135,6 +136,14 @@ when idle** chooses after how long: 2 minutes (the start), 5 or 10, or Off. It n
 screensaver can't be held back by apps, so if the TV's screensaver is set to a shorter time, it comes first.
 
 The music is original, made by `node scripts\make-sounds.mjs` along with the roulette's sound.
+
+## Collection
+
+Each movie you watch to the end (95%, or until it stops by itself) earns its poster. When the movie closes, the poster flies
+in with its number. Any button goes on. **Collection** in the sidebar shows your posters in the order you earned them, with
+the date, then the movies still to watch, dimmed. Your 1st, 10th, 25th, 50th and 100th posters get bronze, silver, gold,
+neon blue and platinum frames, with a fanfare. Each time you watch a movie to the end again, its poster gets a star.
+Only the Movies section counts. The collection is kept on the TV, and a movie moved or renamed on the drive keeps its poster.
 
 ## Admin page: pictures, titles and sections
 
@@ -185,6 +194,8 @@ place, name and size, so moving, renaming or replacing the video means making th
 | Video | Down or Up | Audio, subtitles and the sleep timer |
 | Roulette | OK on a filter / Spin | Change the filter / Spin the wheel. Play also spins, or plays the winner |
 | Gallery | OK / Play / any other button | Open the movie shown / Music on or off / Go back |
+| Collection | OK / Play | Details / Play the movie |
+| New poster | Any button | Go on |
 | Paused video | Wait 5 seconds | The pause screen: the title and when it would end. OK goes on; other buttons bring back the bar |
 | Sleep timer warning | Any button | Keep watching and turn the timer off |
 | Video | Back | Save your place and return. While choosing a place, stay where you were |
@@ -221,7 +232,7 @@ source/        start-up code
 components/    screens
 images/        icons and splash screens
 videos/        the entrance clip, if you added one
-sounds/        the sounds of the shows before a movie and the roulette, and the gallery's music
+sounds/        the sounds of the shows before a movie, the roulette and the collection, and the gallery's music
 scripts/       deploy.ps1, make-images.ps1 (artwork), make-pictures.mjs (stills and clips), make-photos.mjs (photo copies),
                entrance.mjs and entrance-sound.mjs (entrance clip), make-sounds.mjs (sounds and music), admin.mjs (admin page), edits.mjs (its changes), names.mjs (automatic titles),
                make-test-media.mjs (test clips)

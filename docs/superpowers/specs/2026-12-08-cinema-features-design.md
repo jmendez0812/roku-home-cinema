@@ -106,3 +106,25 @@ year of the movie shown. OK opens that movie's details, Play turns the music on 
 - Roku's own screensaver can't be held back, so with a shorter Roku setting it covers the gallery.
 - Music: an original ambient loop made on the PC (`make-sounds.mjs`, encoded to MP3 with ffmpeg), played by an `Audio` node
   with `loop` on. It starts quiet and fades in with the gallery. No video plays while the gallery is open.
+
+## Round 5
+
+The owner's idea: "Earn digital poster editions when completing movies, with special frames for milestones." The owner approved
+this design as proposed.
+
+- **What counts:** a movie in the Movies section watched to 95% or to its end (the round 1 rule). Family videos and episodes
+  are remembered but not collected.
+- **The moment:** when a movie is collected, after the player closes, its poster flies in with "Added to your collection" and
+  its number. Any button closes it, and it closes by itself after 10 seconds. Watching it again adds a star instead, shown
+  in a short notice.
+- **Collection** in the sidebar, between Roulette and Settings: the collected posters in the order they were earned, each
+  with its number, the date and its stars, then the movies still to watch, dimmed. A line says "7 of 18 collected" and how
+  many more until the next frame. OK opens a movie's details, Play plays it.
+- **Frames:** posters 1, 10, 25, 50 and 100 get bronze, silver, gold, neon blue and platinum frames, with a fanfare when
+  earned. Other posters get a plain neon frame and a short chime.
+- **Moving files:** the registry keeps, for each finished video, when it was first finished, how many times, and a short key
+  made from its file name and size. A movie that was moved or renamed on the drive keeps its poster when its key matches.
+  About 33 bytes each, 300 at most, so the registry stays well under its 32 KB.
+
+My calls: the collection reuses the library's rows and cards, so it scrolls as fast as the rest of the app. Numbers follow the
+order movies were first finished, among the movies still on the drive. No previews play on the collection screen.

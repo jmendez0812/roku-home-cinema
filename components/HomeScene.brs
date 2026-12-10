@@ -1,8 +1,11 @@
 sub init()
-    for each id in ["remote", "homeView", "searchView", "libraryView", "rouletteView", "settingsView", "sidebar", "detailsView", "albumView", "preview", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "restTimer", "releaseTimer", "holdTimer", "entrance", "scanTask", "stateTask", "gallery", "idleTimer"]
+    for each id in ["remote", "homeView", "searchView", "libraryView", "rouletteView", "collectionView", "settingsView", "sidebar", "detailsView", "albumView", "preview", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "restTimer", "releaseTimer", "holdTimer", "entrance", "scanTask", "stateTask", "gallery", "idleTimer", "collected"]
         m[id] = m.top.findNode(id)
     end for
-    m.sections = ["Home", "Search", "Movies", "TV Shows", "Library", "Roulette", "Settings"]
+    m.sections = ["Home", "Search", "Movies", "TV Shows", "Library", "Roulette", "Collection", "Settings"]
+    ' { videoId: { time, count, nameKey } } for the poster collection, and a poster waiting to be shown
+    m.finished = {}
+    m.pendingCollected = invalid
     m.section = 0
     m.library = invalid
     m.entries = {}
@@ -22,7 +25,7 @@ sub init()
     m.isBusyAhead = false
     m.pressTimes = { sideways: { count: 0, total: 0, slowest: 0 }, vertical: { count: 0, total: 0, slowest: 0 }, opening: { count: 0, total: 0, slowest: 0 } }
 
-    for each view in [m.homeView, m.searchView, m.libraryView, m.rouletteView, m.settingsView, m.detailsView]
+    for each view in [m.homeView, m.searchView, m.libraryView, m.rouletteView, m.collectionView, m.settingsView, m.detailsView]
         view.observeField("action", "onAction")
     end for
     m.detailsView.observeField("clipEnded", "onClipEnded")
@@ -40,6 +43,8 @@ sub init()
     m.scanTask.observeField("library", "onLibrary")
     m.scanTask.observeField("details", "onDetails")
     m.stateTask.observeField("entries", "onEntries")
+    m.stateTask.observeField("finished", "onFinished")
+    m.stateTask.observeField("collected", "onCollected")
 
     m.player.stateTask = m.stateTask
     m.settingsView.stateTask = m.stateTask
@@ -124,6 +129,8 @@ sub showLibrary(library as object)
     if currentSectionView().isSameNode(m.libraryView) then m.libraryView.callFunc("openSection", m.sections[m.section], library, m.entries)
     if currentSectionView().isSameNode(m.searchView) then m.searchView.callFunc("setLibrary", library)
     if currentSectionView().isSameNode(m.rouletteView) then m.rouletteView.callFunc("openRoulette", library)
+    moveCollected()
+    if currentSectionView().isSameNode(m.collectionView) then m.collectionView.callFunc("openCollection", library, m.finished)
     showScreen()
 end sub
 
@@ -193,7 +200,8 @@ function currentSectionView() as object
     if m.section = 0 then return m.homeView
     if m.section = 1 then return m.searchView
     if m.section = 5 then return m.rouletteView
-    if m.section = 6 then return m.settingsView
+    if m.section = 6 then return m.collectionView
+    if m.section = 7 then return m.settingsView
     return m.libraryView
 end function
 
@@ -214,7 +222,7 @@ sub showScreen()
 
     current = invalid
     if not isCovered and hasLibrary then current = currentView()
-    for each view in [m.homeView, m.searchView, m.libraryView, m.rouletteView, m.settingsView, m.detailsView, m.albumView]
+    for each view in [m.homeView, m.searchView, m.libraryView, m.rouletteView, m.collectionView, m.settingsView, m.detailsView, m.albumView]
         isCurrent = (current <> invalid and view.isSameNode(current))
         view.visible = isCurrent
         view.callFunc("setActive", (isCurrent and not m.isSidebarOpen))
@@ -231,6 +239,8 @@ sub openSection(index as integer)
             m.searchView.callFunc("openSearch", m.library)
         else if currentSectionView().isSameNode(m.rouletteView)
             m.rouletteView.callFunc("openRoulette", m.library)
+        else if currentSectionView().isSameNode(m.collectionView)
+            m.collectionView.callFunc("openCollection", m.library, m.finished)
         end if
     end if
     showScreen()
@@ -397,12 +407,69 @@ end sub
 sub onPlayerClosed()
     m.player.visible = false
     restartIdle()
+    if m.pendingCollected <> invalid then showCollected()
     refreshProgress()
     showScreen()
     m.restTimer.control = "start"
     m.remote.setFocus(true)
     print "[HomeCinema] Player: closed, remote returned: "; m.remote.hasFocus()
 end sub
+
+' ---- The poster collection ----
+
+sub onFinished(event as object)
+    m.finished = event.getData()
+    if m.library <> invalid and currentSectionView().isSameNode(m.collectionView) then m.collectionView.callFunc("openCollection", m.library, m.finished)
+end sub
+
+function moviesOf(library as object) as object
+    if library = invalid then return []
+    for i = 0 to library.getChildCount() - 1
+        section = library.getChild(i)
+        if SectionTitle(section.title) = "Movies" then return section.getChild(0).getChildren(-1, 0)
+    end for
+    return []
+end function
+
+' Movies moved or renamed on the drive keep their posters under their new ids.
+sub moveCollected()
+    for each move in MatchCollection(moviesOf(m.library), m.finished).moves
+        m.stateTask.rekey = move
+    end for
+end sub
+
+' A video was watched to its end. It is shown once the player has closed.
+sub onCollected(event as object)
+    m.pendingCollected = event.getData()
+    if not m.player.visible then showCollected()
+end sub
+
+' A movie's first time: its poster flies in. Again: a star for it. Other videos aren't collected.
+sub showCollected()
+    collected = m.pendingCollected
+    m.pendingCollected = invalid
+    if collected = invalid or m.library = invalid then return
+    match = MatchCollection(moviesOf(m.library), m.finished)
+    entry = CollectedEntry(match, collected.id)
+    if entry = invalid then return
+    if collected.count > 1
+        showNotice(SeenAgainText(collected.count))
+        return
+    end if
+    stopHold()
+    stopResting()
+    stopClip()
+    stopPreviews()
+    m.collected.callFunc("showPoster", entry.item, entry.number, match.collected.Count())
+end sub
+
+function collectedKey(press as boolean) as boolean
+    if press
+        m.collected.callFunc("closePoster")
+        m.restTimer.control = "start"
+    end if
+    return true
+end function
 
 ' ---- The gallery ----
 
@@ -424,7 +491,7 @@ end sub
 
 ' Not over a video, photos, the tests or the entrance. Videos loading for the screen below are stopped.
 sub onIdle()
-    if m.library = invalid or m.isEntering or m.player.visible or m.isAlbumOpen or m.testScreen.visible or m.gallery.visible then return
+    if m.library = invalid or m.isEntering or m.player.visible or m.isAlbumOpen or m.testScreen.visible or m.gallery.visible or m.collected.visible then return
     stopHold()
     stopResting()
     m.loadAheadTimer.control = "stop"
@@ -487,6 +554,7 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
     if m.isEntering then return entranceKey(key, press)
     if m.gallery.visible then return galleryKey(key, press)
+    if m.collected.visible then return collectedKey(press)
     if m.player.visible then return false
     restartIdle()
     if m.testScreen.visible

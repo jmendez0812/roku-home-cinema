@@ -82,6 +82,9 @@ end sub
 sub setVideo(item as object, startAt as integer)
     m.item = item
     m.startAt = startAt
+    ' Every save of one viewing carries the same number, so it is collected once.
+    if m.playId = invalid then m.playId = 0
+    m.playId = m.playId + 1
     m.paths = PathVariants(item.filePath)
     m.pathIndex = 0
 end sub
@@ -188,7 +191,7 @@ sub onState()
         onPlaybackError()
     else if state = "finished"
         ' Watched to the end, so it leaves Continue Watching.
-        m.top.stateTask.save = { id: m.item.videoId, position: 0, duration: videoLength(), isFinished: true }
+        m.top.stateTask.save = { id: m.item.videoId, position: 0, duration: videoLength(), isFinished: true, playId: m.playId, nameKey: nameKeyOf(m.item) }
         closePlayer()
     else if state = "error"
         onPlaybackError()
@@ -312,8 +315,13 @@ end sub
 sub saveProgress()
     if not m.isSettled then return
     m.savedPosition = m.lastPosition
-    m.top.stateTask.save = { id: m.item.videoId, position: m.lastPosition, duration: m.duration }
+    m.top.stateTask.save = { id: m.item.videoId, position: m.lastPosition, duration: m.duration, playId: m.playId, nameKey: nameKeyOf(m.item) }
 end sub
+
+function nameKeyOf(item as object) as string
+    if item.nameKey = invalid then return ""
+    return item.nameKey
+end function
 
 sub stopVideo()
     m.startTimer.control = "stop"

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Shown after the player closes when a movie joins the collection: its framed poster flies in with its number.
+    HomeScene opens it and closes it on any button. It also closes by itself.
+-->
+<component name="CollectedView" extends="Group">
+    <interface>
+        <!-- showPoster(item, number, count of posters) -->
+        <function name="showPoster" />
+        <function name="closePoster" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/collection.brs" />
+    <script type="text/brightscript" uri="CollectedView.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x05060AEB" />
+        <Poster id="glow" translation="[160, 40]" width="920" height="1000" uri="pkg:/images/logo_glow.png" blendColor="0x00A8FFFF" opacity="0" />
+        <Group id="art" translation="[420, 210]" scaleRotateCenter="[200, 300]" opacity="0">
+            <Rectangle width="400" height="600" color="0x10141CFF" />
+            <Poster id="picture" width="400" height="600" loadWidth="400" loadHeight="600" loadDisplayMode="scaleToZoom" />
+            <Label id="artTitle" translation="[30, 380]" width="340" wrap="true" maxLines="4" horizAlign="center" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+            <Poster id="frame" translation="[-35, -35]" width="470" height="670" />
+        </Group>
+        <Group id="words" opacity="0">
+            <Label translation="[960, 300]" text="ADDED TO YOUR COLLECTION" color="0x00A8FFFF" font="font:SmallBoldSystemFont" />
+            <Label id="numberLabel" translation="[952, 340]" color="0xFFFFFFFF" />
+            <Label id="titleLabel" translation="[960, 530]" width="820" wrap="true" maxLines="2" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+            <Label id="milestoneLabel" translation="[960, 650]" width="820" color="0xFFD25AFF" font="font:MediumBoldSystemFont" />
+            <Label id="nextLabel" translation="[960, 706]" width="820" color="0x9CA3AFFF" font="font:SmallSystemFont" />
+            <Label translation="[960, 820]" text="Any button to continue" color="0x6B7280FF" font="font:SmallestSystemFont" />
+        </Group>
+        <Animation id="showAnim" duration="0.8" easeFunction="outCubic">
+            <FloatFieldInterpolator key="[0, 0.6]" keyValue="[0, 1]" fieldToInterp="art.opacity" />
+            <Vector2DFieldInterpolator key="[0, 1]" keyValue="[[0.6, 0.6], [1, 1]]" fieldToInterp="art.scale" />
+            <FloatFieldInterpolator key="[0, 1]" keyValue="[0, 0.5]" fieldToInterp="glow.opacity" />
+            <FloatFieldInterpolator key="[0.4, 1]" keyValue="[0, 1]" fieldToInterp="words.opacity" />
+        </Animation>
+        <Timer id="closeTimer" duration="10" />
+        <SoundEffect id="chime" uri="pkg:/sounds/collect.wav" />
+        <SoundEffect id="fanfare" uri="pkg:/sounds/milestone.wav" />
+    </children>
+</component>

@@ -232,6 +232,30 @@ function roulette() {
   return track.wav(0.5);
 }
 
+// A poster joins the collection: a rising shimmer and two bells.
+function collect() {
+  const track = new Track(2.6, 3);
+  track.hiss(0, 0.5, 3000, 9000, 0.12, (t) => clamp(t / 0.5) ** 2);
+  track.pad(0.35, 1.6, ['A4', 'C#5', 'E5'], 0.03, 0.05, 1.2);
+  track.bell(0.4, note('E6'), 0.09, 1.6);
+  track.bell(0.55, note('A6'), 0.07, 1.6);
+  track.room(0.3, [0.037, 0.061, 0.089], 0.35);
+  return track.wav(0.4);
+}
+
+// A milestone frame: a short brass-like fanfare over a low hit.
+function milestone() {
+  const track = new Track(4.2, 4);
+  track.thump(0, 55, 0.6, 4);
+  const steps = [['D4', 0], ['A4', 0.18], ['D5', 0.36]];
+  for (const [name, at] of steps) track.pad(at, 0.5, [name], 0.05, 0.02, 0.3);
+  track.pad(0.6, 2.6, ['D4', 'F#4', 'A4', 'D5', 'F#5'], 0.035, 0.04, 2);
+  for (const [name, at] of [['D6', 0.6], ['F#6', 0.75], ['A6', 0.9], ['D7', 1.1]]) track.bell(at, note(name), 0.06, 2);
+  track.hiss(0.55, 1.5, 4000, 10000, 0.08, (t) => Math.exp(-t * 2));
+  track.room(0.4, [0.041, 0.067, 0.097], 0.45);
+  return track.wav(0.6);
+}
+
 // The gallery's music: 64 s that loop without a seam. Slow chords with a few soft bells, quieter than the other sounds.
 function gallery() {
   const loop = 64;
@@ -258,9 +282,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log(`show_${name}.wav  ${(file.length / 1024).toFixed(0)} KB`);
   }
   writeFileSync(`${out}/roulette_spin.wav`, roulette());
+  writeFileSync(`${out}/collect.wav`, collect());
+  writeFileSync(`${out}/milestone.wav`, milestone());
   const music = `${out}/gallery.wav`;
   writeFileSync(music, gallery());
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', music, '-codec:a', 'libmp3lame', '-b:a', '96k', `${out}/gallery.mp3`]);
   rmSync(music);
-  console.log('roulette_spin.wav and gallery.mp3');
+  console.log('roulette_spin.wav, collect.wav, milestone.wav and gallery.mp3');
 }

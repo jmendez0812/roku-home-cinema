@@ -302,8 +302,9 @@ sub addItems(parent as object, items as object)
             progressPercent: 0.0, clipPath: "", genreList: item.genres, addedAt: item.added
             sortTitle: item.sortTitle, searchText: SearchKey(item.title)
             lengthSeconds: 0, hdrText: "", audioText: "", subtitleText: ""
-            pictureNote: "", formatText: "", sectionName: ""
+            pictureNote: "", formatText: "", sectionName: "", nameKey: ""
         })
+        if item.nameKey <> invalid then node.nameKey = item.nameKey
         if item.clip <> invalid then node.clipPath = item.clip
         if item.category <> invalid then node.sectionName = item.category
         if item.photos <> invalid then node.addFields({ photoList: item.photos })
@@ -317,12 +318,16 @@ sub sinkOnFolder(folder as object)
         text = ReadAsciiFile(folder.path + "info.json")
         if text <> "" then info = ParseJson(text)
     end if
+    ' The name key stays the same when a video moves to another folder, for the poster collection.
+    nameKeys = {}
     for each file in folder.videos
         file.id = videoIdFor(Mid(folder.path + file.name, Len(m.root) + 1), file.size)
+        nameKeys[file.id] = Left(shortId(file.name + "|" + file.size.ToStr()), 8)
     end for
     built = BuildFolder(folder, m.root, info, m.maxYear, m.edits)
     for each item in built.videos
         AddPictures(item, m.pictures)
+        item.nameKey = nameKeys[item.id]
     end for
     m.videos.Append(built.videos)
     if built.album <> invalid

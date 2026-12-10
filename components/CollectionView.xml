@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    The poster collection: a framed poster for each movie watched to its end, in the order they were earned, then the movies
+    still to watch, dimmed. Uses the library's rows and cards. HomeScene passes on the buttons.
+-->
+<component name="CollectionView" extends="Group">
+    <interface>
+        <!-- { name: "play" or "details", item } -->
+        <field id="action" type="assocarray" alwaysNotify="true" />
+        <!-- openCollection(library, finished) -->
+        <function name="openCollection" />
+        <function name="setActive" />
+        <function name="handleKey" />
+        <function name="focusedCard" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/rows.brs" />
+    <script type="text/brightscript" uri="pkg:/source/lists.brs" />
+    <script type="text/brightscript" uri="pkg:/source/collection.brs" />
+    <script type="text/brightscript" uri="CollectionView.brs" />
+    <children>
+        <RowsView id="rows" startY="190" anchorY="392" gap="40" />
+        <Label id="summary" translation="[302, 124]" width="1500" color="0x9CA3AFFF" font="font:SmallSystemFont" />
+        <Label id="emptyLabel" translation="[302, 190]" width="1200" wrap="true" lineSpacing="8" color="0x9CA3AFFF" font="font:MediumSystemFont" visible="false" />
+    </children>
+</component>

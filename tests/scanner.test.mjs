@@ -7,7 +7,7 @@ for (const [name, script] of [['file rules and drive scan', 'scanner'], ['titles
   test(name, () => {
   const output = execFileSync(
     process.execPath,
-    ['node_modules/@rokucommunity/brs/bin/cli.js', 'source/media.brs', 'source/scanner.brs', 'source/library.brs', 'source/progress.brs', 'source/tracks.brs', 'source/rows.brs', 'source/itemtext.brs', 'source/fileinfo.brs', 'source/lists.brs', 'source/playback.brs', 'source/photos.brs', 'source/entrance.brs', 'source/beforemovie.brs', 'source/roulette.brs', `tests/${script}.brs`],
+    ['node_modules/@rokucommunity/brs/bin/cli.js', 'source/media.brs', 'source/scanner.brs', 'source/library.brs', 'source/progress.brs', 'source/tracks.brs', 'source/rows.brs', 'source/itemtext.brs', 'source/fileinfo.brs', 'source/lists.brs', 'source/playback.brs', 'source/photos.brs', 'source/entrance.brs', 'source/beforemovie.brs', 'source/roulette.brs', 'source/collection.brs', `tests/${script}.brs`],
     { encoding: 'utf8' });
   assert.ok(!output.includes('NOT OK'), output);
   assert.ok(output.includes('FINISHED'), output);

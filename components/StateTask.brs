@@ -2,6 +2,7 @@ sub init()
     m.port = CreateObject("roMessagePort")
     m.top.observeField("save", m.port)
     m.top.observeField("saveSetting", m.port)
+    m.top.observeField("rekey", m.port)
     m.top.functionName = "keepProgress"
 end sub
 
@@ -14,12 +15,19 @@ sub keepProgress()
         entry = DecodeProgress(section.Read(id))
         if entry <> invalid then entries[id] = entry
     end for
-    ' When each video was first watched to its end, about 25 bytes each. For the poster collection.
-    finished = CreateObject("roRegistrySection", "finished")
-    finishedLimit = 500
-    finishedCount = finished.GetKeyList().Count()
-    print "[HomeCinema] Progress: loaded "; entries.Count(); ", finished "; finishedCount
+    ' Videos watched to their end, about 33 bytes each. For the poster collection.
+    m.finishedSection = CreateObject("roRegistrySection", "finished")
+    finishedLimit = 300
+    finished = {}
+    for each id in m.finishedSection.GetKeyList()
+        entry = DecodeFinished(m.finishedSection.Read(id))
+        if entry <> invalid then finished[id] = entry
+    end for
+    ' The viewing each video was last counted for, so one viewing counts once
+    counted = {}
+    print "[HomeCinema] Progress: loaded "; entries.Count(); ", finished "; finished.Count()
     m.top.entries = entries
+    m.top.finished = finished
     m.settingsSection = CreateObject("roRegistrySection", "settings")
     settings = {}
     for each name in m.settingsSection.GetKeyList()
@@ -32,12 +40,24 @@ sub keepProgress()
         change = msg.GetData()
         if msg.GetField() = "saveSetting"
             keepSetting(settings, change)
+        else if msg.GetField() = "rekey"
+            moveFinished(finished, change)
         else
             now = CreateObject("roDateTime").AsSeconds()
-            if IsWatchedThrough(change) and finishedCount < finishedLimit and not finished.Exists(change.id)
-                if finished.Write(change.id, now.ToStr()) and finished.Flush()
-                    finishedCount = finishedCount + 1
-                    print "[HomeCinema] Progress: finished "; finishedCount
+            play = ""
+            if change.playId <> invalid then play = change.playId.ToStr()
+            isCounted = (counted.DoesExist(change.id) and counted[change.id] = play)
+            isRoom = (finished.Count() < finishedLimit or finished.DoesExist(change.id))
+            if IsWatchedThrough(change) and not isCounted and isRoom
+                nameKey = ""
+                if change.nameKey <> invalid then nameKey = change.nameKey
+                entry = AddFinish(finished[change.id], nameKey, now)
+                if m.finishedSection.Write(change.id, EncodeFinished(entry)) and m.finishedSection.Flush()
+                    finished[change.id] = entry
+                    counted[change.id] = play
+                    print "[HomeCinema] Progress: finished, "; finished.Count(); " in all, this one "; entry.count; " times"
+                    m.top.finished = finished
+                    m.top.collected = { id: change.id, count: entry.count }
                 else
                     print "[HomeCinema] Progress: could not remember a finished video"
                 end if
@@ -55,6 +75,19 @@ sub keepProgress()
             end if
         end if
     end while
+end sub
+
+' A finished video moved or renamed on the drive keeps its place in the collection under its new id.
+sub moveFinished(finished as object, change as object)
+    if change = invalid or GetInterface(change.oldId, "ifString") = invalid or GetInterface(change.newId, "ifString") = invalid then return
+    if not finished.DoesExist(change.oldId) or finished.DoesExist(change.newId) then return
+    entry = finished[change.oldId]
+    if not m.finishedSection.Write(change.newId, EncodeFinished(entry)) then return
+    m.finishedSection.Delete(change.oldId)
+    m.finishedSection.Flush()
+    finished[change.newId] = entry
+    finished.Delete(change.oldId)
+    m.top.finished = finished
 end sub
 
 sub keepSetting(settings as object, change as object)
