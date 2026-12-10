@@ -153,6 +153,7 @@ place, name and size, so moving, renaming or replacing the video means making th
 | Any title | Play | Watch, or resume where you stopped |
 | Any row | Hold an arrow | Keep moving |
 | Any title | Wait a moment | Show a preview. In Continue Watching, load the video instead |
+| Home screen's large title | Wait a moment | Play its clip in place of its picture, then go on to the next title. Moving between its buttons keeps the clip playing |
 | Movies, TV Shows, Library | Up from the first row | Sorting and filters. OK goes to the next choice |
 | Search keyboard | Instant Replay | Delete a letter |
 | Home screen | Back | Go to the top, then the sidebar, then close the app |
@@ -164,8 +165,16 @@ place, name and size, so moving, renaming or replacing the video means making th
 | Video | OK or Play | Pause or continue. While choosing a place, go there at once |
 | Video | Left or Instant Replay, Right | Back 10 seconds, forward 30. Presses add up. Hold to go faster |
 | Video | Rewind, Fast Forward | Back or forward a minute. Hold to go faster |
-| Video | Down or Up | Audio and subtitles |
+| Video | Down or Up | Audio, subtitles and the sleep timer |
+| Paused video | Wait 5 seconds | The pause screen: the title and when it would end. OK goes on; other buttons bring back the bar |
+| Sleep timer warning | Any button | Keep watching and turn the timer off |
 | Video | Back | Save your place and return. While choosing a place, stay where you were |
+
+**Sleep timer:** in the Down menu, choose 30, 60 or 90 minutes. A minute before the end a notice gives you the chance to
+keep watching; otherwise your place is saved and the video closes. The timer ends with the video it was set in.
+
+**Previews** play the clip made by `.\pictures` if there is one, or else a part of the video itself, never HDR, which
+could switch the TV's picture mode. They are silent, and stop as soon as you move, so the TV is free for the movie.
 
 Roku doesn't let apps hold back the TV's screensaver, so it can interrupt a long slideshow. The TV's own settings decide
 how long it waits.

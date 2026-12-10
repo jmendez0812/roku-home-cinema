@@ -26,6 +26,7 @@ sub init()
         view.observeField("action", "onAction")
     end for
     m.detailsView.observeField("clipEnded", "onClipEnded")
+    m.homeView.observeField("clipStarted", "onBannerClipStarted")
     m.player.observeField("closed", "onPlayerClosed")
     m.entrance.observeField("ended", "onEntranceEnded")
     m.noticeTimer.observeField("fire", "hideNotice")
@@ -65,6 +66,8 @@ sub enterWhenReady()
     if not m.isEntering or not m.isShowOver or not m.canEnter then return
     m.isEntering = false
     m.entrance.callFunc("closeEntrance")
+    ' The banner's clip starts once the home screen has been left alone for a moment.
+    m.restTimer.control = "start"
 end sub
 
 ' Any button skips the show. If the library is still loading after that, Back closes the app.
@@ -276,7 +279,7 @@ end function
 sub playItem(item as object, fromStart as boolean)
     stopHold()
     stopResting()
-    m.preview.callFunc("stopVideo")
+    stopPreviews()
     stopClip()
     hideNotice()
     m.loadAheadTimer.control = "stop"
@@ -299,7 +302,7 @@ end function
 sub prepareVideo()
     if not m.isDetailsOpen or m.player.visible then return
     if m.clipStage = "playing" then return
-    m.preview.callFunc("stopVideo")
+    stopPreviews()
     if m.clipStage = "due" and m.detailsItem.clipPath <> ""
         m.player.callFunc("cancelPrepared")
         m.clipStage = "playing"
@@ -333,6 +336,12 @@ sub onRest()
     view = currentSectionView()
     if view.isSameNode(m.settingsView) then return
     card = view.callFunc("focusedCard")
+    ' On the home screen's large title, its clip plays in place of the picture.
+    if card = invalid and view.isSameNode(m.homeView)
+        releaseVideos()
+        m.isBusyAhead = m.homeView.callFunc("playBannerClip")
+        return
+    end if
     if card = invalid or card.item.itemKind = "album" then return
     releaseVideos()
     m.isBusyAhead = true
@@ -344,6 +353,21 @@ sub onRest()
     end if
 end sub
 
+' The TV plays one video at a time, so the small previews make way for anything else.
+sub stopPreviews()
+    m.preview.callFunc("stopVideo")
+    m.homeView.callFunc("stopBannerClip")
+end sub
+
+' The banner went on to the next title by itself. Pressing a button stops its clip as usual.
+sub onBannerClipStarted()
+    if m.player.visible or m.isDetailsOpen
+        stopPreviews()
+        return
+    end if
+    m.isBusyAhead = true
+end sub
+
 sub stopResting()
     m.restTimer.control = "stop"
     m.preview.visible = false
@@ -352,8 +376,10 @@ end sub
 sub releaseVideos()
     m.releaseTimer.control = "stop"
     if not m.isBusyAhead then return
+    ' Moving between the banner's buttons leaves its clip playing.
+    if m.homeView.callFunc("keepsBannerClip") then return
     m.isBusyAhead = false
-    m.preview.callFunc("stopVideo")
+    stopPreviews()
     ' The details screen and the player look after their own video.
     if not m.isDetailsOpen and not m.player.visible then m.player.callFunc("cancelPrepared")
 end sub

@@ -27,3 +27,14 @@ function LengthText(seconds as integer) as string
     if minutes mod 60 > 0 then text = text + " " + (minutes mod 60).ToStr() + " min"
     return text
 end function
+
+' What a preview plays: { path, startAt }, with path "" for nothing. The clip made on the PC, or else part of the video
+' itself. Never HDR, which could make the whole TV change its picture mode.
+function PreviewSource(item as object) as object
+    if item.clipPath <> "" then return { path: item.clipPath, startAt: 0 }
+    if item.lengthSeconds > 0 and item.hdrText = ""
+        ' Past the opening titles, but not far enough to give much away
+        return { path: item.filePath, startAt: Int(item.lengthSeconds * 0.2) }
+    end if
+    return { path: "", startAt: 0 }
+end function

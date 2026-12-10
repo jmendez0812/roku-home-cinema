@@ -39,7 +39,7 @@ test('remote control on the real screens', () => {
   writeFileSync(scene, readFileSync(scene, 'utf8').replace('<interface>', '<interface><function name="onKeyEvent" /><function name="onHold" /><function name="prepareVideo" /><function name="onRest" /><function name="releaseVideos" />'));
 
   const player = `${root}/components/PlayerView.xml`;
-  writeFileSync(player, readFileSync(player, 'utf8').replace('</interface>', '<function name="onKeyEvent" /><function name="jump" /><function name="onStartTimer" /><function name="onRepeat" /><function name="onHideTimer" /></interface>'));
+  writeFileSync(player, readFileSync(player, 'utf8').replace('</interface>', '<function name="onKeyEvent" /><function name="jump" /><function name="onStartTimer" /><function name="onRepeat" /><function name="onHideTimer" /><function name="onPauseTimer" /><function name="onSleepWarning" /></interface>'));
   const viewer = `${root}/components/PhotoViewer.xml`;
   writeFileSync(viewer, readFileSync(viewer, 'utf8').replace('</interface>', '<function name="loadNear" /><function name="onSlide" /><function name="showWhenReady" /></interface>'));
   const code = `${root}/components/HomeScene.brs`;

@@ -3,12 +3,17 @@
     <interface>
         <!-- { name: "play", "details" or "album", item } -->
         <field id="action" type="assocarray" alwaysNotify="true" />
+        <!-- Set when the banner starts a clip by itself, after the one before ended -->
+        <field id="clipStarted" type="boolean" alwaysNotify="true" />
         <function name="setLibrary" />
         <function name="setEntries" />
         <function name="setActive" />
         <function name="handleKey" />
         <function name="focusedCard" />
         <function name="refreshBanner" />
+        <function name="playBannerClip" />
+        <function name="stopBannerClip" />
+        <function name="keepsBannerClip" />
     </interface>
     <script type="text/brightscript" uri="pkg:/source/progress.brs" />
     <script type="text/brightscript" uri="pkg:/source/rows.brs" />

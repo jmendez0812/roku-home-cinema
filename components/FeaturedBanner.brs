@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["backdrop", "chip", "titleLabel", "factsLabel", "descriptionLabel", "playButton", "infoButton"]
+    for each id in ["backdrop", "clip", "chip", "titleLabel", "factsLabel", "descriptionLabel", "playButton", "infoButton"]
         m[id] = m.top.findNode(id)
     end for
     m.items = []
@@ -7,7 +7,26 @@ sub init()
     m.index = 0
     m.buttonIndex = 0
     m.isActive = false
+    ' The video whose clip is playing, or ""
+    m.clipItem = ""
+    ' True once the clip has a picture, so a clip that fails doesn't count as watched
+    m.clipPlayed = false
+    m.clip.observeField("stage", "onClipStage")
 end sub
+
+sub onClipStage()
+    stage = m.clip.stage
+    if stage = "playing"
+        m.clipPlayed = true
+    else if stage = "ended" and m.clipItem <> ""
+        m.clipItem = ""
+        if m.clipPlayed then m.top.clipEnded = true
+    end if
+end sub
+
+function isClipPlaying() as boolean
+    return (m.clipItem <> "")
+end function
 
 ' Stays on the same title if it is still in the list.
 sub setItems(items as object, entries as object)
@@ -62,9 +81,29 @@ sub updateButtons()
     m.infoButton.isFocused = (m.isActive and m.buttonIndex = 1)
 end sub
 
+function playClip() as boolean
+    item = currentItem()
+    if item = invalid then return false
+    source = PreviewSource(item)
+    if source.path = "" then return false
+    ' Already running, for example after moving between the buttons
+    if m.clipItem = item.filePath then return true
+    m.clipItem = item.filePath
+    m.clipPlayed = false
+    m.clip.callFunc("startClip", source.path, source.startAt)
+    return true
+end function
+
+sub stopClip()
+    m.clipItem = ""
+    m.clip.callFunc("stopClip")
+end sub
+
 sub showItem()
     item = currentItem()
     if item = invalid then return
+    ' New details for the same title leave its clip playing.
+    if item.filePath <> m.clipItem then stopClip()
     entry = invalid
     if item.videoId <> "" then entry = m.entries[item.videoId]
 

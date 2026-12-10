@@ -56,3 +56,37 @@ function SkipTarget(position as integer, change as integer, duration as integer)
     if target < 0 then return 0
     return target
 end function
+
+' "Ends at 10:42 PM": now plus what is left of the video. hours 0 to 23.
+function EndsAtText(hours as integer, minutes as integer, secondsLeft as integer, is24Hour as boolean) as string
+    total = hours * 60 + minutes + Int((secondsLeft + 59) / 60)
+    endHours = Int(total / 60) mod 24
+    endMinutes = (total mod 60).ToStr()
+    if Len(endMinutes) = 1 then endMinutes = "0" + endMinutes
+    if is24Hour then return "Ends at " + endHours.ToStr() + ":" + endMinutes
+    suffix = " AM"
+    if endHours >= 12 then suffix = " PM"
+    endHours = endHours mod 12
+    if endHours = 0 then endHours = 12
+    return "Ends at " + endHours.ToStr() + ":" + endMinutes + suffix
+end function
+
+' The sleep timer's choices, in minutes. 0 is off.
+function SleepChoices() as object
+    return [0, 30, 60, 90]
+end function
+
+' Names for the menu. The one running also shows the minutes left.
+function SleepNames(minutes as integer, minutesLeft as integer) as object
+    names = []
+    for each choice in SleepChoices()
+        if choice = 0
+            names.Push("Off")
+        else if choice = minutes
+            names.Push(choice.ToStr() + " minutes (" + minutesLeft.ToStr() + " left)")
+        else
+            names.Push(choice.ToStr() + " minutes")
+        end if
+    end for
+    return names
+end function

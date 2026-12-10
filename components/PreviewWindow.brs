@@ -10,13 +10,9 @@ sub showItem(target as object)
     stopVideo()
     item = target.item
     m.hasStill = (item.backdropPath <> "")
-    path = item.clipPath
-    startAt = 0
-    if path = "" and item.lengthSeconds > 0 and item.hdrText = ""
-        path = item.filePath
-        ' Past the opening titles, but not far enough to give much away
-        startAt = Int(item.lengthSeconds * 0.2)
-    end if
+    source = PreviewSource(item)
+    path = source.path
+    startAt = source.startAt
     ' Nothing to add to what the card already shows
     if not m.hasStill and path = "" then return
 

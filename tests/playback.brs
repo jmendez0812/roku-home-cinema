@@ -21,6 +21,16 @@ sub Main()
     check("halfway doesn't", IsWatchedThrough({ position: 3000, duration: 6000 }), false)
     check("nor does an unknown length", IsWatchedThrough({ position: 3000, duration: 0 }), false)
     check("nor a short clip", IsWatchedThrough({ position: 0, duration: 60, isFinished: true }), false)
+    check("ends at, 12 hours", EndsAtText(21, 50, 3000, false), "Ends at 10:40 PM")
+    check("ends after midnight", EndsAtText(23, 30, 3600, true), "Ends at 0:30")
+    check("ends at noon", EndsAtText(11, 59, 30, false), "Ends at 12:00 PM")
+    check("sleep names", SleepNames(60, 42).Join(","), "Off,30 minutes,60 minutes (42 left),90 minutes")
+    clipItem = { clipPath: "", filePath: "ext1:/a.mkv", lengthSeconds: 1000, hdrText: "" }
+    check("preview from the video", PreviewSource(clipItem).startAt, 200)
+    clipItem.hdrText = "HDR10"
+    check("never HDR", PreviewSource(clipItem).path, "")
+    clipItem.clipPath = "ext1:/c.mp4"
+    check("but its clip", PreviewSource(clipItem).path, "ext1:/c.mp4")
     check("logo at 5", LogoStyle(4) + LogoStyle(5), "nightmorning")
     check("logo at 11", LogoStyle(10) + LogoStyle(11), "morningday")
     check("logo at 17", LogoStyle(16) + LogoStyle(17), "dayevening")

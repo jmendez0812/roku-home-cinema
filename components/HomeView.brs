@@ -10,6 +10,7 @@ sub init()
 
     m.rows.observeField("rowIndex", "onRowIndex")
     m.rotateTimer.observeField("fire", "onRotate")
+    m.banner.observeField("clipEnded", "onBannerClipEnded")
     m.rotateTimer.control = "start"
 end sub
 
@@ -129,6 +130,9 @@ function handleKey(key as string) as boolean
     end if
 
     if m.area = "banner"
+        ' The title waits until the banner has been left alone for a while.
+        m.rotateTimer.control = "stop"
+        m.rotateTimer.control = "start"
         if key = "down"
             setArea("rows")
         else if key = "left"
@@ -177,6 +181,38 @@ function focusedCard() as object
     return m.rows.callFunc("focusedCard")
 end function
 
+' Only while the large title is highlighted. Returns true if a clip started.
+function playBannerClip() as boolean
+    if not isOnBanner() then return false
+    return m.banner.callFunc("playClip")
+end function
+
+function isOnBanner() as boolean
+    return (m.isActive and m.area = "banner" and m.top.visible and m.isAtTop)
+end function
+
+' True while the clip plays and the highlight is still on the banner's buttons.
+function keepsBannerClip() as boolean
+    return isOnBanner() and m.banner.callFunc("isClipPlaying")
+end function
+
+' After a clip, the next title and its clip.
+sub onBannerClipEnded()
+    if not isOnBanner() then return
+    showNextTitle()
+end sub
+
+sub showNextTitle()
+    m.banner.callFunc("showNext")
+    m.rotateTimer.control = "stop"
+    m.rotateTimer.control = "start"
+    if isOnBanner() and m.banner.callFunc("playClip") then m.top.clipStarted = true
+end sub
+
+sub stopBannerClip()
+    m.banner.callFunc("stopClip")
+end sub
+
 sub raiseAction(name as string, item as object)
     if item = invalid then return
     if item.itemKind = "album" then name = "album"
@@ -197,9 +233,13 @@ sub onRowIndex()
     end if
 end sub
 
-' Never changes the title while someone is choosing a button.
+' On the banner, every press restarts the wait, and a playing clip is never cut short.
 sub onRotate()
     if m.library = invalid or not m.top.visible or not m.isAtTop then return
-    if m.isActive and m.area = "banner" then return
-    m.banner.callFunc("showNext")
+    if m.banner.callFunc("isClipPlaying") then return
+    if isOnBanner()
+        showNextTitle()
+    else
+        m.banner.callFunc("showNext")
+    end if
 end sub

@@ -508,11 +508,11 @@ public static class Artwork {
         }), "knob.png");
     }
 
-    public static void Menu(int w, int h) {
+    public static void Menu(int w, int h, string name) {
         Png(Paint(w, h, (x, y) => {
             double d = Edge(x, y, 0, 0, w, h, 28);
             return Over(White, Clamp(1.5 - Math.Abs(d + 1)) * .1, new double[] { 10, 13, 18 }, Clamp(.5 - d) * .95);
-        }), "menu.png");
+        }), name);
     }
 }
 '@
@@ -536,7 +536,8 @@ Get-ChildItem $out -File | Remove-Item
 [Artwork]::HeroFade(700, 320)
 [Artwork]::DetailsFade(960, 540)
 [Artwork]::Sidebar(250, 1080, 237)
-[Artwork]::Menu(1260, 600)
+[Artwork]::Menu(1860, 600, "menu.png")
+[Artwork]::Menu(1000, 120, "notice_box.png")
 [Artwork]::Pill(550, 56, 'nav', 'track_focus.png')
 [Artwork]::PlayerFade(960, 220)
 [Artwork]::Knob()

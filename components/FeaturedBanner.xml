@@ -2,6 +2,8 @@
 <!-- The large title at the top of the home screen. -->
 <component name="FeaturedBanner" extends="Group">
     <interface>
+        <!-- Set when a clip has played to its end -->
+        <field id="clipEnded" type="boolean" alwaysNotify="true" />
         <function name="setItems" />
         <function name="setEntries" />
         <function name="showNext" />
@@ -9,12 +11,18 @@
         <function name="moveButton" />
         <function name="selectedButton" />
         <function name="currentItem" />
+        <!-- The title's clip in place of its picture, muted. playClip returns false if there is none. -->
+        <function name="playClip" />
+        <function name="stopClip" />
+        <function name="isClipPlaying" />
     </interface>
     <script type="text/brightscript" uri="pkg:/source/progress.brs" />
     <script type="text/brightscript" uri="pkg:/source/itemtext.brs" />
     <script type="text/brightscript" uri="FeaturedBanner.brs" />
     <children>
         <BackdropView id="backdrop" translation="[520, 0]" boxWidth="1400" boxHeight="640" />
+        <!-- 16:9 against the right edge. The fade below softens its left side. -->
+        <ClipVideo id="clip" translation="[782, 0]" videoWidth="1138" videoHeight="640" />
         <Poster translation="[520, 0]" width="1400" height="640" uri="pkg:/images/hero_fade.png" />
         <ClockLabel translation="[1566, 56]" />
         <Group id="chip">

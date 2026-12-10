@@ -15,6 +15,8 @@
     <script type="text/brightscript" uri="pkg:/source/tracks.brs" />
     <script type="text/brightscript" uri="pkg:/source/playback.brs" />
     <script type="text/brightscript" uri="pkg:/source/beforemovie.brs" />
+    <script type="text/brightscript" uri="pkg:/source/progress.brs" />
+    <script type="text/brightscript" uri="pkg:/source/itemtext.brs" />
     <script type="text/brightscript" uri="PlayerView.brs" />
     <children>
         <Video id="video" width="1920" height="1080" notificationInterval="1" enableUI="false" visible="false" />
@@ -41,18 +43,50 @@
                 font="font:MediumSystemFont" />
         </Group>
 
+        <!-- After a while paused: the title and the time it would end, over the frozen picture -->
+        <Group id="pauseScreen" visible="false">
+            <Rectangle width="1920" height="1080" color="0x050608FF" opacity="0.45" />
+            <Poster width="1920" height="1080" uri="pkg:/images/details_fade.png" />
+            <Poster id="pauseLight" translation="[-500, 260]" width="1000" height="560" uri="pkg:/images/logo_glow.png" blendColor="0x00A8FFFF" opacity="0.22" />
+            <Poster id="pausePoster" translation="[1400, 250]" width="360" height="540" loadDisplayMode="scaleToZoom" loadWidth="360" loadHeight="540" />
+            <Label id="pauseChip" text="PAUSED" color="0x5CC8FFFF" font="font:SmallBoldSystemFont" />
+            <Label id="pauseTitle" width="1000" wrap="true" maxLines="2" lineSpacing="0" color="0xFFFFFFFF" font="font:ExtraLargeBoldSystemFont" />
+            <Label id="pauseFacts" width="1000" color="0xD1D5DBFF" font="font:SmallSystemFont" />
+            <Label id="pauseText" width="900" wrap="true" maxLines="4" lineSpacing="6" color="0xD1D5DBFF" font="font:SmallSystemFont" />
+            <Label id="pauseTime" width="1000" color="0xFFFFFFFF" font="font:MediumSystemFont" />
+            <Label translation="[302, 960]" text="Press OK to keep watching" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
+        </Group>
+        <Animation id="pauseDrift" duration="30" repeat="true" easeFunction="linear">
+            <Vector2DFieldInterpolator key="[0, 0.5, 1]" keyValue="[[-500, 260], [1200, 140], [-500, 260]]" fieldToInterp="pauseLight.translation" />
+        </Animation>
+        <Animation id="pauseFloat" duration="7" repeat="true" easeFunction="inOutQuad">
+            <Vector2DFieldInterpolator key="[0, 0.5, 1]" keyValue="[[1400, 250], [1400, 232], [1400, 250]]" fieldToInterp="pausePoster.translation" />
+        </Animation>
+
         <PlayerControls id="controls" visible="false" />
 
-        <Group id="menu" translation="[330, 420]" visible="false">
-            <Poster width="1260" height="600" uri="pkg:/images/menu.png" />
+        <Group id="menu" translation="[30, 420]" visible="false">
+            <Poster width="1860" height="600" uri="pkg:/images/menu.png" />
             <TrackList id="audioList" translation="[50, 36]" heading="Audio" />
             <TrackList id="subtitleList" translation="[660, 36]" heading="Subtitles" />
+            <TrackList id="sleepList" translation="[1270, 36]" heading="Sleep timer" />
+        </Group>
+
+        <!-- A minute before the sleep timer stops the video -->
+        <Group id="sleepNotice" translation="[460, 860]" visible="false">
+            <Poster width="1000" height="120" uri="pkg:/images/notice_box.png" />
+            <Label id="sleepText" width="1000" height="120" horizAlign="center" vertAlign="center" wrap="true" color="0xFFFFFFFF" font="font:SmallSystemFont" />
         </Group>
 
         <!-- The show before a movie, while it loads -->
         <BeforeMovie id="show" visible="false" />
 
         <Timer id="settleTimer" duration="10" />
+        <!-- How long a pause lasts before the pause screen -->
+        <Timer id="pauseTimer" duration="5" />
+        <!-- Fires a minute before the sleep timer ends, then every second -->
+        <Timer id="sleepTimer" />
+        <Timer id="sleepTick" duration="1" repeat="true" />
         <!-- In case the TV never says that a video can't be played -->
         <Timer id="startTimer" duration="1" repeat="true" />
         <Timer id="hideTimer" duration="3" />

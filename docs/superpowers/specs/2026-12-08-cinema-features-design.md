@@ -62,3 +62,19 @@ loaded, the show still ends, and the usual message explains it.
 
 My calls: Movies only (a countdown before every episode or family clip would get old); Back leaves the video instead of only
 skipping, because that is what Back does everywhere else in the player.
+
+## Round 3
+
+**Pause screen.** After 5 seconds paused, the bar gives way to a calm screen over the frozen picture: it darkens, the title, year,
+length and description appear on the left with "Ends at" the time the movie would finish, the poster (if the PC gave one) floats
+gently on the right, and a soft blue light drifts slowly across. OK or Play resumes; Back leaves as usual; any other button brings
+back the bar, and the screen returns after 5 more quiet seconds. It never appears while skipping or in the menu.
+
+**Sleep timer.** A third column in the Down menu, next to Audio and Subtitles: Off, 30, 60 or 90 minutes, showing the minutes
+left. One minute before the end a notice says the movie will stop, and any button cancels the timer. Otherwise the place is saved
+and the player closes, back to where it was opened. The timer belongs to the video it was set in.
+
+**Moving home banner.** When the home screen's large title is highlighted and left alone, its clip plays in place of the picture,
+muted, and gives way to the picture again at the end. The clip is the one made by `.\pictures`, or else a part of the video itself, as
+for card previews (never HDR). It stops as soon as the highlight leaves the banner, because the TV plays one video at a time.
+It also starts when the app opens. The title doesn't change while it plays.

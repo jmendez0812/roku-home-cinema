@@ -6,11 +6,17 @@ sub init()
     m.menu = m.top.findNode("menu")
     m.audioList = m.top.findNode("audioList")
     m.subtitleList = m.top.findNode("subtitleList")
-    for each id in ["controls", "settleTimer", "startTimer", "hideTimer", "jumpTimer", "landTimer", "repeatTimer"]
+    m.sleepList = m.top.findNode("sleepList")
+    m.lists = [m.audioList, m.subtitleList, m.sleepList]
+    m.listIndex = 0
+    for each id in ["controls", "settleTimer", "startTimer", "hideTimer", "jumpTimer", "landTimer", "repeatTimer", "pauseTimer", "pauseScreen", "pausePoster", "pauseChip", "pauseTitle", "pauseFacts", "pauseText", "pauseTime", "pauseDrift", "pauseFloat", "sleepTimer", "sleepTick", "sleepNotice", "sleepText"]
         m[id] = m.top.findNode(id)
     end for
     m.isActive = false
     m.isShowing = false
+    m.is24Hour = (CreateObject("roDeviceInfo").GetClockFormat() = "24h")
+    ' Minutes the sleep timer was set to, or 0
+    m.sleepMinutes = 0
     m.show = m.top.findNode("show")
     m.show.observeField("ended", "onShowEnded")
     resetControls()
@@ -26,6 +32,9 @@ sub init()
     m.jumpTimer.observeField("fire", "jump")
     m.landTimer.observeField("fire", "land")
     m.repeatTimer.observeField("fire", "onRepeat")
+    m.pauseTimer.observeField("fire", "onPauseTimer")
+    m.sleepTimer.observeField("fire", "onSleepWarning")
+    m.sleepTick.observeField("fire", "onSleepTick")
 end sub
 
 ' ---- Loading ahead ----
@@ -186,11 +195,16 @@ sub onState()
     end if
 
     if not m.isActive or m.loading.visible then return
+    if state <> "paused"
+        m.pauseTimer.control = "stop"
+        hidePauseScreen()
+    end if
     if state = "buffering"
         m.hasBuffered = true
         showControls()
     else if state = "paused"
         showControls()
+        m.pauseTimer.control = "start"
     else if state = "playing"
         if m.hasBuffered then land()
         if m.controls.visible then showControls()
@@ -311,6 +325,7 @@ sub stopVideo()
 end sub
 
 sub closePlayer()
+    cancelSleep()
     if m.isShowing
         m.isShowing = false
         m.show.callFunc("stopShow")
@@ -324,9 +339,10 @@ end sub
 ' ---- The bar, pausing and skipping ----
 
 sub resetControls()
-    for each timer in [m.hideTimer, m.jumpTimer, m.landTimer, m.repeatTimer]
+    for each timer in [m.hideTimer, m.jumpTimer, m.landTimer, m.repeatTimer, m.pauseTimer]
         timer.control = "stop"
     end for
+    hidePauseScreen()
     m.controls.visible = false
     m.menu.visible = false
     ' Where the presses so far would go, or -1
@@ -480,29 +496,46 @@ sub openMenu()
     end for
     m.subtitleList.callFunc("setNames", names, checked)
 
+    checked = 0
+    choices = SleepChoices()
+    for i = 0 to choices.Count() - 1
+        if choices[i] = m.sleepMinutes then checked = i
+    end for
+    m.sleepList.callFunc("setNames", SleepNames(m.sleepMinutes, sleepMinutesLeft()), checked)
+
+    hidePauseScreen()
     m.controls.visible = false
     m.menu.visible = true
-    chooseList(m.audioTracks.Count() > 1)
+    if m.audioTracks.Count() > 1
+        chooseList(0)
+    else
+        chooseList(1)
+    end if
 end sub
 
-sub chooseList(isAudio as boolean)
-    m.audioList.isActive = isAudio
-    m.subtitleList.isActive = not isAudio
+sub chooseList(index as integer)
+    if index < 0 or index >= m.lists.Count() then return
+    m.listIndex = index
+    for i = 0 to m.lists.Count() - 1
+        m.lists[i].isActive = (i = index)
+    end for
 end sub
 
 function activeList() as object
-    if m.audioList.isActive then return m.audioList
-    return m.subtitleList
+    return m.lists[m.listIndex]
 end function
 
 sub closeMenu()
     m.menu.visible = false
     if m.video.state <> "playing" then showControls()
+    if m.video.state = "paused" then m.pauseTimer.control = "start"
 end sub
 
 sub useTrack()
     index = activeList().index
-    if m.audioList.isActive
+    if m.listIndex = 2
+        setSleep(SleepChoices()[index])
+    else if m.listIndex = 0
         if index < m.audioTracks.Count() then m.video.audioTrack = m.audioTracks[index].Track
     else if index = 0
         ' Roku has one caption setting for the whole TV, so this also applies to other apps.
@@ -537,6 +570,22 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
         return true
     end if
+    ' A minute before the sleep timer ends, any button keeps the video going.
+    if m.sleepNotice.visible
+        print "[HomeCinema] Sleep timer: cancelled"
+        cancelSleep()
+        return true
+    end if
+    if m.pauseScreen.visible and key <> "back"
+        hidePauseScreen()
+        if key = "OK" or key = "play"
+            togglePause()
+        else
+            showControls()
+            m.pauseTimer.control = "start"
+        end if
+        return true
+    end if
     if key = "back"
         if m.menu.visible
             closeMenu()
@@ -553,8 +602,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not m.isActive or m.loading.visible then return true
 
     if m.menu.visible
-        if key = "left" or key = "right"
-            chooseList(key = "left")
+        if key = "left"
+            chooseList(m.listIndex - 1)
+        else if key = "right"
+            chooseList(m.listIndex + 1)
         else if key = "up" or key = "down"
             startHold(key)
         else if key = "OK"
@@ -576,3 +627,90 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return true
 end function
+
+' ---- The pause screen ----
+
+' A while after pausing, the title and the time it would end, unless something else is going on.
+sub onPauseTimer()
+    if not m.isActive or m.loading.visible or m.video.state <> "paused" then return
+    if m.target >= 0 or m.isJumping or m.isPausedForSkip or m.menu.visible then return
+    m.pauseTitle.text = m.item.title
+    m.pauseFacts.text = FactsText(m.item, invalid)
+    m.pauseText.text = m.item.description
+    now = CreateObject("roDateTime")
+    now.ToLocalTime()
+    secondsLeft = videoLength() - m.lastPosition
+    if secondsLeft < 0 then secondsLeft = 0
+    m.pauseTime.text = EndsAtText(now.GetHours(), now.GetMinutes(), secondsLeft, m.is24Hour) + "   " + Chr(8226) + "   " + LengthText(secondsLeft) + " left"
+
+    ' Stacked downwards from the middle of the screen
+    y = 300
+    for each label in [m.pauseChip, m.pauseTitle, m.pauseFacts, m.pauseText, m.pauseTime]
+        if label.text <> ""
+            label.translation = [302, y]
+            y = y + label.boundingRect().height + 18
+        end if
+    end for
+    m.pausePoster.uri = m.item.posterPath
+    m.pausePoster.visible = (m.item.posterPath <> "")
+    m.controls.visible = false
+    m.hideTimer.control = "stop"
+    m.pauseScreen.visible = true
+    m.pauseDrift.control = "start"
+    m.pauseFloat.control = "start"
+end sub
+
+sub hidePauseScreen()
+    if not m.pauseScreen.visible then return
+    m.pauseScreen.visible = false
+    m.pauseDrift.control = "stop"
+    m.pauseFloat.control = "stop"
+end sub
+
+' ---- The sleep timer ----
+
+sub setSleep(minutes as integer)
+    cancelSleep()
+    if minutes <= 0 then return
+    m.sleepMinutes = minutes
+    m.sleepClock = CreateObject("roTimespan")
+    ' Warns a minute before the end
+    m.sleepTimer.duration = minutes * 60 - 60
+    m.sleepTimer.control = "start"
+    print "[HomeCinema] Sleep timer: "; minutes; " minutes"
+end sub
+
+sub cancelSleep()
+    m.sleepMinutes = 0
+    m.sleepTimer.control = "stop"
+    m.sleepTick.control = "stop"
+    m.sleepNotice.visible = false
+end sub
+
+function sleepSecondsLeft() as integer
+    if m.sleepMinutes = 0 then return 0
+    return m.sleepMinutes * 60 - m.sleepClock.TotalSeconds()
+end function
+
+function sleepMinutesLeft() as integer
+    return Int((sleepSecondsLeft() + 59) / 60)
+end function
+
+sub onSleepWarning()
+    if m.sleepMinutes = 0 or not m.isActive then return
+    m.sleepNotice.visible = true
+    m.sleepTick.control = "start"
+    onSleepTick()
+end sub
+
+sub onSleepTick()
+    if m.sleepMinutes = 0 then return
+    seconds = sleepSecondsLeft()
+    if seconds <= 0
+        print "[HomeCinema] Sleep timer: stopped the video"
+        if m.isActive then saveProgress()
+        closePlayer()
+        return
+    end if
+    m.sleepText.text = "Sleep timer: stopping in " + seconds.ToStr() + " seconds. Press any button to keep watching."
+end sub
