@@ -28,6 +28,10 @@
         <Label id="showLabel" translation="[682, 426]" width="1100" color="0xFFFFFFFF" font="font:SmallSystemFont" />
         <Label translation="[682, 464]" width="1100" text="Plays when a movie starts from the beginning. OK changes it. Any button skips it." color="0x9CA3AFFF" font="font:SmallestSystemFont" />
 
+        <PillButton id="galleryButton" translation="[302, 550]" icon="library" text="Gallery when idle" isWide="true" />
+        <Label id="galleryLabel" translation="[682, 546]" width="1100" color="0xFFFFFFFF" font="font:SmallSystemFont" />
+        <Label translation="[682, 584]" width="1100" text="Movie pictures, a clock and music when the remote is left alone. Roku's own screensaver can still come first." color="0x9CA3AFFF" font="font:SmallestSystemFont" />
+
         <Label id="versionLabel" translation="[302, 960]" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
     </children>
 </component>

@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { driveFrom } from './drive.mjs';
 import { checkChange, openEdits, usableEdit } from './edits.mjs';
 import { findVideos } from './make-pictures.mjs';
+import { relink } from './relink.mjs';
 import { automaticDetails } from './names.mjs';
 
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -26,6 +27,8 @@ export function createAdmin(root) {
   const folder = join(root, '_TVApp', 'pictures');
   const token = randomBytes(16).toString('hex');
   const edits = openEdits(root);
+  const moved = relink(root);
+  if (moved > 0) console.log(`${moved} moved or renamed videos have their pictures and changes again.`);
   const found = findVideos(root);
   const inFolder = Map.groupBy(found, ({ file }) => dirname(file));
   const videos = new Map(found.map(({ file, id }) => {

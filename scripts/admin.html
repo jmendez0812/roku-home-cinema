@@ -141,7 +141,7 @@ async function setPicture(slot, file) {
   }
 }
 
-// The boxes for title, year, description, section and hiding. Returns { node, show(video) }.
+// The boxes for title, year, genres, description, section and hiding. Returns { node, show(video) }.
 function makeFields(id, onSaved) {
   let video;
   const node = make('div', 'fields');
@@ -176,16 +176,23 @@ function makeFields(id, onSaved) {
     boxes[key] = { box, reset };
   }
 
-  const shown = (key) => String((video.edit[key] ?? video.automatic[key]) || '');
-  for (const [key, label, tag] of [['title', 'Title', 'input'], ['year', 'Year', 'input'], ['description', 'Description', 'textarea']]) {
+  const words = (value) => (Array.isArray(value) ? value.join(', ') : String(value || ''));
+  const shown = (key) => words(video.edit[key] ?? video.automatic[key]);
+  for (const [key, label, tag] of [['title', 'Title', 'input'], ['year', 'Year', 'input'], ['genres', 'Genres, with commas', 'input'], ['description', 'Description', 'textarea']]) {
     const box = make(tag);
     if (key === 'year') box.inputMode = 'numeric';
+    else if (key === 'genres') box.placeholder = 'Action, Comedy';
     else box.maxLength = key === 'title' ? 150 : 1000;
     box.isUnsaved = () => box.value.trim() !== shown(key);
     box.onchange = () => {
       const text = box.value.trim();
       box.removeAttribute('aria-invalid');
       if (!box.isUnsaved()) return;
+      if (key === 'genres') {
+        const genres = text.split(',').map((genre) => genre.trim()).filter(Boolean);
+        save(key, genres.join(', ') === words(video.automatic.genres) ? null : genres);
+        return;
+      }
       if (text === '' || text === String(video.automatic[key] || '')) save(key, null);
       else if (key !== 'year') save(key, text);
       else if (/^\d{4}$/.test(text)) save(key, Number(text));

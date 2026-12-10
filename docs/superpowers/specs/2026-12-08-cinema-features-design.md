@@ -78,3 +78,31 @@ and the player closes, back to where it was opened. The timer belongs to the vid
 muted, and gives way to the picture again at the end. The clip is the one made by `.\pictures`, or else a part of the video itself, as
 for card previews (never HDR). It stops as soon as the highlight leaves the banner, because the TV plays one video at a time.
 It also starts when the app opens. The title doesn't change while it plays.
+
+## Round 4
+
+**Roulette.** A new sidebar entry, Roulette, between Library and Settings. It picks from Movies.
+
+- Filters at the top, each a pill that OK steps through: Genre (only genres that some movie has; hidden if none), Length
+  (Any, Under 1 h 30, 1 h 30 to 2 h, Over 2 h; a movie of unknown length only matches Any) and Year (Any, before 1990,
+  then each decade). Under them, how many movies match, and a Spin button.
+- The wheel: a large neon ring of 16 posters whose top part shows on screen, under a blue pointer. Spin turns it for about
+  6 seconds, slowing to a stop. The posters stay upright. A ticking sound slows with it and ends in a chime.
+- The winner is chosen before the spin, and the wheel always turns by the same amount, so the ticks match the posters going
+  past. The other 15 places show random movies from the filtered list (repeats when it is short).
+- Then the poster glows and grows, with the title and facts, and three buttons: Play, More Info and Spin again.
+- Approaches: a slot-machine reel of posters is simpler, but the owner asked for a wheel. Posters along a circle that stays
+  upright gives the wheel without sideways posters.
+
+**Genres on the PC page.** A Genres box (comma-separated) next to the title. It replaces the genres from `info.json`. The TV
+already offers genres in the Movies filters, and now the roulette's.
+
+**Gallery.** After the TV has been left alone on the app's screens (not during a video, photos or the entrance), a full-screen
+gallery of the movies' wide pictures (posters if there aren't enough, the app's own scenes if there are none) changes every
+12 seconds with a slow zoom and drift and a soft fade. A large clock and the date sit at the bottom left, with the title and
+year of the movie shown. OK opens that movie's details, Play turns the music on or off (remembered), any other button goes back.
+
+- Settings gets a row, "Gallery when idle": Off, After 2 minutes (the default), After 5 minutes or After 10 minutes.
+- Roku's own screensaver can't be held back, so with a shorter Roku setting it covers the gallery.
+- Music: an original ambient loop made on the PC (`make-sounds.mjs`, encoded to MP3 with ffmpeg), played by an `Audio` node
+  with `loop` on. It starts quiet and fades in with the gallery. No video plays while the gallery is open.

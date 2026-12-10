@@ -1,8 +1,8 @@
 sub init()
-    for each id in ["remote", "homeView", "searchView", "libraryView", "settingsView", "sidebar", "detailsView", "albumView", "preview", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "restTimer", "releaseTimer", "holdTimer", "entrance", "scanTask", "stateTask"]
+    for each id in ["remote", "homeView", "searchView", "libraryView", "rouletteView", "settingsView", "sidebar", "detailsView", "albumView", "preview", "message", "messageTitle", "messageText", "player", "testScreen", "notice", "noticeText", "noticeTimer", "loadAheadTimer", "restTimer", "releaseTimer", "holdTimer", "entrance", "scanTask", "stateTask", "gallery", "idleTimer"]
         m[id] = m.top.findNode(id)
     end for
-    m.sections = ["Home", "Search", "Movies", "TV Shows", "Library", "Settings"]
+    m.sections = ["Home", "Search", "Movies", "TV Shows", "Library", "Roulette", "Settings"]
     m.section = 0
     m.library = invalid
     m.entries = {}
@@ -22,7 +22,7 @@ sub init()
     m.isBusyAhead = false
     m.pressTimes = { sideways: { count: 0, total: 0, slowest: 0 }, vertical: { count: 0, total: 0, slowest: 0 }, opening: { count: 0, total: 0, slowest: 0 } }
 
-    for each view in [m.homeView, m.searchView, m.libraryView, m.settingsView, m.detailsView]
+    for each view in [m.homeView, m.searchView, m.libraryView, m.rouletteView, m.settingsView, m.detailsView]
         view.observeField("action", "onAction")
     end for
     m.detailsView.observeField("clipEnded", "onClipEnded")
@@ -34,6 +34,7 @@ sub init()
     m.holdTimer.observeField("fire", "onHold")
     m.restTimer.observeField("fire", "onRest")
     m.releaseTimer.observeField("fire", "releaseVideos")
+    m.idleTimer.observeField("fire", "onIdle")
     m.holdSteps = []
     m.scanTask.observeField("status", "onScanStatus")
     m.scanTask.observeField("library", "onLibrary")
@@ -68,6 +69,7 @@ sub enterWhenReady()
     m.entrance.callFunc("closeEntrance")
     ' The banner's clip starts once the home screen has been left alone for a moment.
     m.restTimer.control = "start"
+    restartIdle()
 end sub
 
 ' Any button skips the show. If the library is still loading after that, Back closes the app.
@@ -121,6 +123,7 @@ sub showLibrary(library as object)
     m.homeView.callFunc("setLibrary", library, m.scanTask.recent, m.scanTask.places, m.entries)
     if currentSectionView().isSameNode(m.libraryView) then m.libraryView.callFunc("openSection", m.sections[m.section], library, m.entries)
     if currentSectionView().isSameNode(m.searchView) then m.searchView.callFunc("setLibrary", library)
+    if currentSectionView().isSameNode(m.rouletteView) then m.rouletteView.callFunc("openRoulette", library)
     showScreen()
 end sub
 
@@ -189,7 +192,8 @@ end function
 function currentSectionView() as object
     if m.section = 0 then return m.homeView
     if m.section = 1 then return m.searchView
-    if m.section = 5 then return m.settingsView
+    if m.section = 5 then return m.rouletteView
+    if m.section = 6 then return m.settingsView
     return m.libraryView
 end function
 
@@ -210,7 +214,7 @@ sub showScreen()
 
     current = invalid
     if not isCovered and hasLibrary then current = currentView()
-    for each view in [m.homeView, m.searchView, m.libraryView, m.settingsView, m.detailsView, m.albumView]
+    for each view in [m.homeView, m.searchView, m.libraryView, m.rouletteView, m.settingsView, m.detailsView, m.albumView]
         isCurrent = (current <> invalid and view.isSameNode(current))
         view.visible = isCurrent
         view.callFunc("setActive", (isCurrent and not m.isSidebarOpen))
@@ -225,6 +229,8 @@ sub openSection(index as integer)
             m.libraryView.callFunc("openSection", m.sections[index], m.library, m.entries)
         else if currentSectionView().isSameNode(m.searchView)
             m.searchView.callFunc("openSearch", m.library)
+        else if currentSectionView().isSameNode(m.rouletteView)
+            m.rouletteView.callFunc("openRoulette", m.library)
         end if
     end if
     showScreen()
@@ -236,6 +242,17 @@ sub openSidebar()
     showScreen()
 end sub
 
+sub openDetails(item as object)
+    m.detailsItem = libraryItem(item)
+    m.isDetailsOpen = true
+    ' A title you already started skips the clip, so Resume is ready sooner.
+    m.clipStage = "due"
+    if entryFor(m.detailsItem) <> invalid then m.clipStage = "done"
+    m.detailsView.callFunc("openItem", m.detailsItem, entryFor(m.detailsItem))
+    showScreen()
+    m.loadAheadTimer.control = "start"
+end sub
+
 sub onAction(event as object)
     action = event.getData()
     if action.name = "play"
@@ -243,14 +260,7 @@ sub onAction(event as object)
     else if action.name = "restart"
         playItem(action.item, true)
     else if action.name = "details"
-        m.detailsItem = libraryItem(action.item)
-        m.isDetailsOpen = true
-        ' A title you already started skips the clip, so Resume is ready sooner.
-        m.clipStage = "due"
-        if entryFor(m.detailsItem) <> invalid then m.clipStage = "done"
-        m.detailsView.callFunc("openItem", m.detailsItem, entryFor(m.detailsItem))
-        showScreen()
-        m.loadAheadTimer.control = "start"
+        openDetails(action.item)
     else if action.name = "album"
         m.isAlbumOpen = true
         m.albumView.callFunc("openAlbum", action.item.title, action.item.photoList)
@@ -334,7 +344,7 @@ end sub
 sub onRest()
     if m.library = invalid or m.isSidebarOpen or m.isDetailsOpen or m.isAlbumOpen or m.player.visible or m.testScreen.visible then return
     view = currentSectionView()
-    if view.isSameNode(m.settingsView) then return
+    if view.isSameNode(m.settingsView) or view.isSameNode(m.rouletteView) then return
     card = view.callFunc("focusedCard")
     ' On the home screen's large title, its clip plays in place of the picture.
     if card = invalid and view.isSameNode(m.homeView)
@@ -386,12 +396,69 @@ end sub
 
 sub onPlayerClosed()
     m.player.visible = false
+    restartIdle()
     refreshProgress()
     showScreen()
     m.restTimer.control = "start"
     m.remote.setFocus(true)
     print "[HomeCinema] Player: closed, remote returned: "; m.remote.hasFocus()
 end sub
+
+' ---- The gallery ----
+
+' Minutes before the gallery opens, or 0 for never. Two unless changed in Settings.
+function galleryMinutes() as integer
+    settings = m.stateTask.settings
+    if settings = invalid or settings.gallery = invalid then return 2
+    if settings.gallery = "off" then return 0
+    return Val(settings.gallery)
+end function
+
+sub restartIdle()
+    m.idleTimer.control = "stop"
+    minutes = galleryMinutes()
+    if minutes <= 0 then return
+    m.idleTimer.duration = minutes * 60
+    m.idleTimer.control = "start"
+end sub
+
+' Not over a video, photos, the tests or the entrance. Videos loading for the screen below are stopped.
+sub onIdle()
+    if m.library = invalid or m.isEntering or m.player.visible or m.isAlbumOpen or m.testScreen.visible or m.gallery.visible then return
+    stopHold()
+    stopResting()
+    m.loadAheadTimer.control = "stop"
+    stopClip()
+    stopPreviews()
+    m.isBusyAhead = false
+    m.player.callFunc("cancelPrepared")
+    settings = m.stateTask.settings
+    isMusicOn = (settings = invalid or settings.galleryMusic <> "off")
+    m.gallery.callFunc("openGallery", m.library, isMusicOn)
+end sub
+
+' OK opens the movie on screen, Play turns the music on or off, and any other button closes the gallery.
+function galleryKey(key as string, press as boolean) as boolean
+    if not press then return true
+    if key = "play"
+        value = "off"
+        if m.gallery.callFunc("toggleMusic") then value = "on"
+        m.stateTask.saveSetting = { name: "galleryMusic", value: value }
+        return true
+    end if
+    item = m.gallery.callFunc("currentItem")
+    m.gallery.callFunc("closeGallery")
+    restartIdle()
+    if key = "OK" and item <> invalid
+        m.isSidebarOpen = false
+        openDetails(item)
+    else if m.isDetailsOpen
+        ' Its video was stopped for the gallery
+        m.loadAheadTimer.control = "start"
+    end if
+    m.restTimer.control = "start"
+    return true
+end function
 
 sub showTests(show as boolean)
     stopHold()
@@ -419,7 +486,9 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if m.isEntering then return entranceKey(key, press)
+    if m.gallery.visible then return galleryKey(key, press)
     if m.player.visible then return false
+    restartIdle()
     if m.testScreen.visible
         if not press or key <> "back" then return false
         showTests(false)

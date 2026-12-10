@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { driveFrom, ffmpeg, run, SKIPPED, videoId } from './drive.mjs';
 import { copyPhotos } from './make-photos.mjs';
+import { relink } from './relink.mjs';
 
 const VIDEO = /\.(mkv|mp4|m4v|mov|webm)$/i;
 const CLIP_SECONDS = 20;
@@ -106,6 +107,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   } else {
     try {
       await run('ffmpeg', ['-version']);
+      const moved = relink(root);
+      if (moved > 0) console.log(`${moved} moved or renamed videos have their pictures again.`);
       await makeAll(root);
       await copyPhotos(root);
       console.log('Now eject the SSD and plug it back into the TV.');

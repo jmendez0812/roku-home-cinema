@@ -31,6 +31,24 @@ sub Main()
     check("never HDR", PreviewSource(clipItem).path, "")
     clipItem.clipPath = "ext1:/c.mp4"
     check("but its clip", PreviewSource(clipItem).path, "ext1:/c.mp4")
+    films = [
+        { title: "A", genreList: ["Drama"], lengthSeconds: 5000, releaseYear: 1985 }
+        { title: "B", genreList: ["drama", "Comedy"], lengthSeconds: 6000, releaseYear: 1999 }
+        { title: "C", genreList: [], lengthSeconds: 0, releaseYear: 0 }
+    ]
+    check("roulette genres", RouletteGenres(films).Join(","), "Any,Comedy,Drama")
+    check("any matches all", RouletteMatches(films, "Any", "Any", "Any").Count(), 3)
+    check("genre ignores case", RouletteMatches(films, "Drama", "Any", "Any").Count(), 2)
+    check("short", RouletteMatches(films, "Any", "Under 1 h 30", "Any")[0].title, "A")
+    check("long-ish", RouletteMatches(films, "Any", "1 h 30 to 2 h", "Any")[0].title, "B")
+    check("unknown length only matches Any", RouletteMatches(films, "Any", "Over 2 h", "Any").Count(), 0)
+    check("decade", RouletteMatches(films, "Any", "Any", "1990s")[0].title, "B")
+    check("before 1990", RouletteMatches(films, "Any", "Any", "Before 1990")[0].title, "A")
+    check("count text", RouletteCountText(1) + "|" + RouletteCountText(2), "1 movie matches|2 movies match")
+    check("wheel slows to a stop", WheelProgress(0) = 0 and WheelProgress(1) = 1 and WheelProgress(0.5) > 0.8, true)
+    stepAngle = 2 * 3.14159265 / 16
+    check("top place", WheelPlaceAtTop(0), 0)
+    check("after a clockwise spin", WheelPlaceAtTop(-55 * stepAngle), 9)
     check("logo at 5", LogoStyle(4) + LogoStyle(5), "nightmorning")
     check("logo at 11", LogoStyle(10) + LogoStyle(11), "morningday")
     check("logo at 17", LogoStyle(16) + LogoStyle(17), "dayevening")

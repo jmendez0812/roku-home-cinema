@@ -154,7 +154,7 @@ sub Main()
     ' Settings
     press("back")
     press("back")
-    for i = 1 to 5
+    for i = 1 to 6
         press("down")
     end for
     expectPress("OK", "button Scan again")
@@ -169,10 +169,23 @@ sub Main()
         press("OK")
     end for
     check("goes round to Off", showLabel.text, "Off")
-    expectPress("down", "button Before the movie")
+    expectPress("down", "button Gallery when idle")
+    galleryLabel = scene.findNode("galleryLabel")
+    check("gallery after 2 minutes", galleryLabel.text, "After 2 minutes")
+    press("OK")
+    check("then 5", galleryLabel.text, "After 5 minutes")
+    check("saves the gallery setting", state.saveSetting.value, "5")
+    for i = 1 to 3
+        press("OK")
+    end for
+    check("round to 2 again", galleryLabel.text, "After 2 minutes")
+    expectPress("down", "button Gallery when idle")
+    expectPress("up", "button Before the movie")
     expectPress("up", "button SSD tests")
     expectPress("up", "button Scan again")
-    expectPress("left", "sidebar 5")
+    expectPress("left", "sidebar 6")
+    testRoulette(scene, tasks)
+    testGallery(scene, state)
     expectPress("back", "button Play")
 
     ' Any mix of presses leaves exactly one thing highlighted.
@@ -770,6 +783,78 @@ sub testSearch()
     press("OK")
     expectPress("up", "key Delete")
     expectPress("back", "button Play")
+end sub
+
+' Starts and ends with the sidebar on Settings.
+sub testGallery(scene as object, state as object)
+    gallery = scene.findNode("gallery")
+    music = childById(gallery, "music")
+    check("gallery waits 2 minutes", scene.findNode("idleTimer").duration, 120)
+    scene.callFunc("onIdle")
+    check("gallery opens", gallery.visible, true)
+    check("with music", music.control, "play")
+    check("music loops", music.loop, true)
+    check("shows the time", childById(gallery, "clock").text <> "", true)
+    press("play")
+    check("Play stops the music", music.control, "stop")
+    check("and remembers", state.saveSetting.value, "off")
+    check("the gallery stays", gallery.visible, true)
+    expectPress("down", "sidebar 6")
+    check("other buttons close it", gallery.visible, false)
+    check("and its music", music.control, "stop")
+    scene.findNode("player").visible = true
+    scene.callFunc("onIdle")
+    check("never over a video", gallery.visible, false)
+    scene.findNode("player").visible = false
+end sub
+
+sub testRoulette(scene as object, tasks as object)
+    roulette = scene.findNode("rouletteView")
+    movies = tasks.library.getChild(0).getChild(0)
+    movies.getChild(2).genreList = ["Drama"]
+    movies.getChild(4).genreList = ["Drama", "Comedy"]
+    movies.getChild(4).lengthSeconds = 5000
+    press("up")
+    expectPress("OK", "button Genre: Any")
+    count = childById(roulette, "countLabel")
+    check("all movies to begin with", count.text, "20 movies match")
+    expectPress("OK", "button Genre: Comedy")
+    check("genre filter", count.text, "1 movie matches")
+    press("OK")
+    expectPress("OK", "button Genre: Any")
+    expectPress("right", "button Length: Any")
+    expectPress("OK", "button Length: Under 1 h 30")
+    check("length filter", count.text, "1 movie matches")
+    expectPress("right", "button Year: Any")
+    expectPress("right", "button Spin")
+    spinAnim = childById(roulette, "spinAnim")
+    expectPress("OK", "button Spin")
+    check("the wheel turns", spinAnim.control, "start")
+    check("with its sound", childById(roulette, "spinSound").control, "play")
+    check("buttons wait", press("left"), true)
+    spinAnim.state = "stopped"
+    expect("after the spin", "button Play")
+    check("only the match can win", childById(childById(roulette, "result"), "resultTitle").text, "Movie 5")
+    wheel = childById(roulette, "wheel")
+    top = Int(wheel.rotation / (2 * 3.14159265 / 16) + 0.5) mod 16
+    if top < 0 then top = top + 16
+    check("the winner stops at the top", wheel.getChild(top).getChild(3).text, "Movie 5")
+    expectPress("right", "button More Info")
+    expectPress("up", "button Spin")
+    expectPress("down", "button Play")
+    expectPress("OK", "nothing")
+    check("plays the winner", scene.findNode("player").request.item.title, "Movie 5")
+    scene.findNode("player").callFunc("onKeyEvent", "back", true)
+    expect("back from the movie", "button Play")
+    press("up")
+    press("left")
+    press("left")
+    expectPress("left", "button Genre: Any")
+    expectPress("left", "sidebar 5")
+    expectPress("down", "sidebar 6")
+    movies.getChild(2).genreList = []
+    movies.getChild(4).genreList = []
+    movies.getChild(4).lengthSeconds = 0
 end sub
 
 sub loadDrive(tasks as object)

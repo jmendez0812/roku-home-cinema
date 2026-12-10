@@ -1,7 +1,9 @@
-// Makes the sounds for the shows before a movie, as sounds/*.wav. Everything is calculated here; no recordings are used.
-// Only needed when a sound changes. Lengths must match the shows in components/BeforeMovie.brs.
+// Makes the app's sounds in sounds/: the shows before a movie, the roulette and the gallery's music.
+// Everything is calculated here; no recordings are used. The music is turned into an MP3 with ffmpeg.
+// Only needed when a sound changes. Lengths must match components/BeforeMovie.brs and source/roulette.brs.
 // Usage: node scripts/make-sounds.mjs
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const RATE = 44100;
@@ -97,13 +99,13 @@ class Track {
     }
   }
 
-  // 16-bit mono WAV, loudest point at -3 dB, faded at the end
-  wav(fadeOut = 0.4) {
+  // 16-bit mono WAV, loudest point at -3 dB unless peak says otherwise, faded at the end
+  wav(fadeOut = 0.4, peak = 0.708) {
     const s = this.samples;
     const tail = Math.round(fadeOut * RATE);
     for (let i = 0; i < tail; i++) s[s.length - 1 - i] *= i / tail;
-    let peak = 1e-9;
-    for (const x of s) peak = Math.max(peak, Math.abs(x));
+    let loudest = 1e-9;
+    for (const x of s) loudest = Math.max(loudest, Math.abs(x));
     const file = Buffer.alloc(44 + s.length * 2);
     file.write('RIFF', 0);
     file.writeUInt32LE(36 + s.length * 2, 4);
@@ -117,7 +119,7 @@ class Track {
     file.writeUInt16LE(16, 34);
     file.write('data', 36);
     file.writeUInt32LE(s.length * 2, 40);
-    for (let i = 0; i < s.length; i++) file.writeInt16LE(Math.round((s[i] / peak) * 0.708 * 32767), 44 + i * 2);
+    for (let i = 0; i < s.length; i++) file.writeInt16LE(Math.round((s[i] / loudest) * peak * 32767), 44 + i * 2);
     return file;
   }
 }
@@ -206,6 +208,47 @@ function doors() {
   return track.wav(0.6);
 }
 
+// The roulette, 7.4 s. The wheel turns for 6 s by 55 places, slowing as 1 - (1 - t)^3 (source/roulette.brs).
+// A tick each time the edge between two posters passes the pointer, then a chime when it stops.
+export const SPIN = { seconds: 6, places: 55 };
+export function tickTimes() {
+  const times = [];
+  for (let k = 0; k < SPIN.places; k++) times.push((1 - Math.cbrt(1 - (k + 0.5) / SPIN.places)) * SPIN.seconds);
+  return times;
+}
+
+function roulette() {
+  const track = new Track(7.4, 8);
+  for (const at of tickTimes()) {
+    track.hiss(at, 0.015, 1800, 7000, 0.5, (t) => Math.exp(-t * 350));
+    track.tone(at, 0.06, 2093, 0.05, { fade: 60, attack: 0.001 });
+  }
+  track.hiss(0, 6, 60, 400, 0.25, (t) => clamp(1 - t / 6) ** 2);
+  track.thump(6, 60, 0.6, 5);
+  track.pad(6, 1.4, ['D4', 'F#4', 'A4', 'D5'], 0.03, 0.03, 1.2);
+  track.bell(6, note('D6'), 0.1, 1.4);
+  track.bell(6.12, note('A5'), 0.07, 1.3);
+  track.room(0.3, [0.037, 0.061, 0.089], 0.35);
+  return track.wav(0.5);
+}
+
+// The gallery's music: 64 s that loop without a seam. Slow chords with a few soft bells, quieter than the other sounds.
+function gallery() {
+  const loop = 64;
+  const track = new Track(loop + 10, 9);
+  const chords = [['D3', 'A3', 'C#4', 'F#4'], ['B2', 'F#3', 'A3', 'D4'], ['G2', 'D3', 'F#3', 'B3'], ['A2', 'E3', 'G3', 'C#4']];
+  chords.forEach((notes, i) => track.pad(i * 16, 22, notes, 0.03, 6, 7));
+  const bells = [['F#5', 3], ['A5', 9], ['D5', 20], ['C#5', 27], ['B4', 37], ['E5', 44], ['A4', 53], ['C#5', 59]];
+  for (const [name, at] of bells) track.bell(at, note(name), 0.035, 4);
+  track.hiss(0, loop + 10, 200, 1500, 0.04, () => 1);
+  track.room(0.5, [0.041, 0.067, 0.097, 0.149], 0.6);
+  // What rings on past the end goes over the start, so the loop is seamless.
+  const end = loop * RATE;
+  for (let i = end; i < track.samples.length; i++) track.samples[i - end] += track.samples[i];
+  track.samples = track.samples.slice(0, end);
+  return track.wav(0, 0.4);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const out = fileURLToPath(new URL('../sounds', import.meta.url));
   mkdirSync(out, { recursive: true });
@@ -214,4 +257,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     writeFileSync(`${out}/show_${name}.wav`, file);
     console.log(`show_${name}.wav  ${(file.length / 1024).toFixed(0)} KB`);
   }
+  writeFileSync(`${out}/roulette_spin.wav`, roulette());
+  const music = `${out}/gallery.wav`;
+  writeFileSync(music, gallery());
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', music, '-codec:a', 'libmp3lame', '-b:a', '96k', `${out}/gallery.mp3`]);
+  rmSync(music);
+  console.log('roulette_spin.wav and gallery.mp3');
 }

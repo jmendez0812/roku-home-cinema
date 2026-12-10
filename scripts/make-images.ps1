@@ -241,6 +241,10 @@ public static class Artwork {
                 g.DrawLine(pen, 27, 7, 27, 33); g.DrawLines(pen, new[] { new PointF(21, 27), new PointF(27, 33), new PointF(33, 27) });
             } else if (kind == "filter") {
                 g.DrawLine(pen, 6, 11, 34, 11); g.DrawLine(pen, 11, 20, 29, 20); g.DrawLine(pen, 16, 29, 24, 29);
+            } else if (kind == "roulette") {
+                g.DrawEllipse(pen, 6, 9, 28, 28);
+                for (int i = 0; i < 4; i++) { double t = i * Math.PI / 4; float c = (float)Math.Cos(t), s = (float)Math.Sin(t); g.DrawLine(pen, 20 - c * 14, 23 - s * 14, 20 + c * 14, 23 + s * 14); }
+                g.FillPolygon(Brushes.White, new[] { new PointF(14, 1), new PointF(26, 1), new PointF(20, 9) });
             } else if (kind == "circle") {
                 using (var f = new SolidBrush(Color.FromArgb(120, 5, 6, 8))) g.FillEllipse(f, 2, 2, 36, 36);
                 g.DrawEllipse(pen, 2, 2, 36, 36);
@@ -508,6 +512,24 @@ public static class Artwork {
         }), "knob.png");
     }
 
+    // The roulette: the top of the wheel's rim, its pointer, and a frame for each poster.
+    // The rim is part of a circle 1350 from the wheel's middle at (1111, 1700); the picture sits at [302, 330].
+    public static void RouletteParts() {
+        Png(Paint(1618, 320, (x, y) => {
+            double d = Math.Abs(Math.Sqrt(Math.Pow(x - 809, 2) + Math.Pow(y - 1370, 2)) - 1350);
+            return Over(White, Clamp(1.4 - d) * .85, Blue, .5 * Math.Exp(-d * d / 120));
+        }), "roulette_ring.png");
+        Png(Paint(64, 64, (x, y) => {
+            // A triangle pointing down, its tip at (32, 54)
+            double half = 20 * (54 - y) / 44.0, outside = Math.Max(Math.Abs(x - 31.5) - half, Math.Max(10 - y, y - 54));
+            return Over(White, Clamp(.5 - outside), Blue, outside > 0 ? .8 * Math.Exp(-outside * outside / 30) : 0);
+        }), "roulette_pointer.png");
+        Png(Paint(260, 370, (x, y) => {
+            double d = Edge(x, y, 20, 20, 220, 330, 10);
+            return Over(Blue, Clamp(1.5 - Math.Abs(d)) * .9, Blue, d > 0 ? .45 * Math.Exp(-d * d / 40) : 0);
+        }), "roulette_frame.png");
+    }
+
     public static void Menu(int w, int h, string name) {
         Png(Paint(w, h, (x, y) => {
             double d = Edge(x, y, 0, 0, w, h, 28);
@@ -546,7 +568,8 @@ Get-ChildItem $out -File | Remove-Item
 [Artwork]::LogoFile()
 [Artwork]::LogoParts(1920 * 0.32 / 156)
 [Artwork]::ShowParts()
-foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle', 'search', 'sort', 'filter', 'pause', 'check') { [Artwork]::Icon($kind) }
+[Artwork]::RouletteParts()
+foreach ($kind in 'home', 'movies', 'tv', 'library', 'settings', 'play', 'info', 'restart', 'circle', 'search', 'sort', 'filter', 'pause', 'check', 'roulette') { [Artwork]::Icon($kind) }
 
 # Sky and light colours for the stand-in landscapes
 $scenes = @(

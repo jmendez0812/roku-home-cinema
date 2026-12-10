@@ -119,6 +119,11 @@ test('changing details', async (t) => {
   await change(film.id, { section: 'movies' });
   assert.deepEqual(saved(), { [clip.id]: { title: 'Ni\u00f1o film', file: 'Files/clip.mp4', year: 1999 }, [film.id]: { section: 'movies', file: 'Files/Other.Film.2011.mp4' } });
   assert.equal((await all()).videos.find((v) => v.id === film.id).automatic.title, 'Other Film');
+  await change(clip.id, { genres: [' Action ', 'action', 'Comedy  Drama', ''] });
+  assert.deepEqual(saved()[clip.id].genres, ['Action', 'Comedy Drama']);
+  assert.deepEqual((await all()).videos.find((v) => v.id === clip.id).edit.genres, ['Action', 'Comedy Drama']);
+  await change(clip.id, { genres: null });
+  assert.equal(saved()[clip.id].genres, undefined);
   await change(clip.id, { hidden: true });
   assert.equal((await all()).videos.find((v) => v.id === clip.id).edit.hidden, true);
   await change(clip.id, { hidden: false, title: '' });
@@ -127,7 +132,7 @@ test('changing details', async (t) => {
 
   // Nothing else gets in
   const before = readFileSync(main, 'utf8');
-  for (const bad of ['{', '[]', '{}', 'null', { title: 5 }, { title: 'x'.repeat(151) }, { year: '2020' }, { year: 20 }, { year: 2020.5 }, { section: 'photos' }, { hidden: 1 }, { file: 'x' }, '{"__proto__":{"a":1}}']) {
+  for (const bad of ['{', '[]', '{}', 'null', { title: 5 }, { title: 'x'.repeat(151) }, { year: '2020' }, { year: 20 }, { year: 2020.5 }, { section: 'photos' }, { hidden: 1 }, { genres: 'Action' }, { genres: [5] }, { genres: ['x'.repeat(31)] }, { genres: Array.from({ length: 11 }, (_, i) => `g${i}`) }, { file: 'x' }, '{"__proto__":{"a":1}}']) {
     assert.equal((await change(clip.id, bad)).status, 400, JSON.stringify(bad));
   }
   assert.equal((await change(clip.id, { title: 'x' }, {})).status, 403);

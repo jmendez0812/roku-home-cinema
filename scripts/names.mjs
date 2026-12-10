@@ -66,6 +66,7 @@ export function automaticDetails(path, { onlyVideo = false, info = null, chosen 
     title: text(extra.title) || title,
     year: Number.isInteger(extra.year) ? extra.year : year,
     description: text(extra.description),
+    genres: Array.isArray(extra.genres) ? extra.genres.map(text).filter(Boolean) : [],
     section,
   };
 }

@@ -205,7 +205,7 @@ sub AddPictures(item as object, pictures as object)
     end for
 end sub
 
-' The admin page's changes, from the text of library.json: { videoId: { title, year, description, section, hidden } }
+' The admin page's changes, from the text of library.json: { videoId: { title, year, description, genres, section, hidden } }
 ' Returns invalid if the file is damaged.
 function EditsFrom(text as string) as object
     data = ParseJson(text)
@@ -240,12 +240,15 @@ sub ApplyInfo(item as object, info as object)
             if value.Trim() <> "" then item[key] = value.Trim()
         end if
     end for
+    ' Genres from the admin page replace those of info.json.
     if info.genres <> invalid and GetInterface(info.genres, "ifArray") <> invalid
+        genres = []
         for each genre in info.genres
             if genre <> invalid and GetInterface(genre, "ifString") <> invalid
-                if genre.Trim() <> "" then item.genres.Push(genre.Trim())
+                if genre.Trim() <> "" then genres.Push(genre.Trim())
             end if
         end for
+        item.genres = genres
     end if
     if info.year <> invalid and GetInterface(info.year, "ifInt") <> invalid then item.year = info.year
 end sub

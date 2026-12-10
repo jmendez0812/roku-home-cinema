@@ -17,6 +17,7 @@
         <HomeView id="homeView" visible="false" />
         <LibraryView id="libraryView" visible="false" />
         <SearchView id="searchView" visible="false" />
+        <RouletteView id="rouletteView" visible="false" />
         <SettingsView id="settingsView" visible="false" />
         <Sidebar id="sidebar" visible="false" />
         <PreviewWindow id="preview" visible="false" />
@@ -33,12 +34,15 @@
         <TestScreen id="testScreen" visible="false" />
         <EntranceView id="entrance" />
 
+        <GalleryView id="gallery" visible="false" />
         <Group id="notice" translation="[610, 970]" visible="false">
             <Rectangle width="700" height="66" color="0x111722FF" />
             <Label id="noticeText" width="700" height="66" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" font="font:SmallSystemFont" />
         </Group>
 
         <Timer id="noticeTimer" duration="3" />
+        <!-- How long the remote is left alone before the gallery opens. Set from the settings. -->
+        <Timer id="idleTimer" duration="120" />
         <!-- Lets the details screen appear before its video starts loading -->
         <Timer id="loadAheadTimer" duration="0.3" />
         <!-- When the remote has rested on a card: a preview, or loading ahead in Continue Watching -->

@@ -1,11 +1,12 @@
-// The admin page's changes to titles, years, descriptions, sections and hiding.
-// They are kept in _TVApp\library.json on the SSD: { videos: { id: { file, title, year, description, section, hidden } } }
+// The admin page's changes to titles, years, descriptions, genres, sections and hiding.
+// They are kept in _TVApp\library.json on the SSD: { videos: { id: { file, title, year, description, genres, section, hidden } } }
 // Only what was changed is stored. The TV reads the file in components/ScanTask.brs.
 import { closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const SECTIONS = ['movies', 'tv', 'family', 'other'];
 const LIMITS = { title: 150, description: 1000 };
+const GENRES = { count: 10, length: 30 };
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -39,7 +40,19 @@ export function openEdits(root) {
     const entry = Object.fromEntries(Object.entries({ ...old, ...change, file: path }).filter(([, value]) => value !== null));
     if (Object.keys(entry).length > 1) data.videos[id] = entry;
     else delete data.videos[id];
+    write(data, isDamaged);
+  }
 
+  // For a video that was moved or renamed on the SSD: its changes follow it to its new id.
+  function move(oldId, newId, path) {
+    const { data, isDamaged } = read();
+    if (!isObject(data.videos[oldId])) return;
+    data.videos[newId] = { ...data.videos[oldId], file: path };
+    delete data.videos[oldId];
+    write(data, isDamaged);
+  }
+
+  function write(data, isDamaged) {
     mkdirSync(folder, { recursive: true });
     const temporary = join(folder, 'library.tmp');
     const handle = openSync(temporary, 'w');
@@ -55,7 +68,7 @@ export function openEdits(root) {
     renameSync(temporary, file);
   }
 
-  return { read, save };
+  return { read, save, move };
 }
 
 // Keeps only what the TV would use, in case the file was changed by hand.
@@ -66,6 +79,7 @@ export function usableEdit(value) {
     title: text('title'),
     year: Number.isInteger(edit.year) ? edit.year : null,
     description: text('description'),
+    genres: Array.isArray(edit.genres) ? edit.genres.filter((genre) => typeof genre === 'string' && genre.trim()).map((genre) => genre.trim()) : null,
     section: SECTIONS.includes(edit.section) ? edit.section : null,
     hidden: edit.hidden === true,
   };
@@ -88,6 +102,23 @@ export function checkChange(text) {
       const clean = (value ?? '').replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim();
       if (clean.length > LIMITS[key]) return { problem: `That ${key} is too long. The limit is ${LIMITS[key]} characters.` };
       change[key] = clean || null;
+    } else if (key === 'genres') {
+      if (value === null) {
+        change.genres = null;
+        continue;
+      }
+      if (!Array.isArray(value) || value.some((genre) => typeof genre !== 'string')) return { problem: "Those genres can't be used." };
+      const seen = new Set();
+      const genres = [];
+      for (const genre of value) {
+        const clean = genre.replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim();
+        if (!clean || seen.has(clean.toLowerCase())) continue;
+        if (clean.length > GENRES.length) return { problem: `A genre can have up to ${GENRES.length} characters.` };
+        seen.add(clean.toLowerCase());
+        genres.push(clean);
+      }
+      if (genres.length > GENRES.count) return { problem: `Up to ${GENRES.count} genres can be saved.` };
+      change.genres = genres;
     } else if (key === 'year') {
       if (value !== null && !(Number.isInteger(value) && value >= 1880 && value <= 2100)) return { problem: 'The year should be a number such as 2020.' };
       change.year = value;

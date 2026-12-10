@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    The gallery that opens when the remote has been left alone: the movies' pictures, one every 12 seconds with a slow
+    zoom and a soft fade, a large clock, and quiet music. HomeScene opens and closes it and passes on the buttons.
+-->
+<component name="GalleryView" extends="Group">
+    <interface>
+        <!-- openGallery(library, music on) -->
+        <function name="openGallery" />
+        <function name="closeGallery" />
+        <!-- Returns whether the music is now on -->
+        <function name="toggleMusic" />
+        <!-- The movie on screen, or invalid -->
+        <function name="currentItem" />
+    </interface>
+    <script type="text/brightscript" uri="GalleryView.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x050608FF" />
+        <!-- Two slides: one shows while the next fades in over it -->
+        <Group id="slideA">
+            <Poster width="1920" height="1080" loadWidth="1920" loadHeight="1080" loadDisplayMode="scaleToZoom" scaleRotateCenter="[960, 540]" />
+            <Rectangle width="1920" height="1080" color="0x050608FF" opacity="0" />
+            <Poster translation="[1220, 110]" width="520" height="780" loadWidth="520" loadHeight="780" loadDisplayMode="scaleToZoom" />
+        </Group>
+        <Group id="slideB" opacity="0">
+            <Poster width="1920" height="1080" loadWidth="1920" loadHeight="1080" loadDisplayMode="scaleToZoom" scaleRotateCenter="[960, 540]" />
+            <Rectangle width="1920" height="1080" color="0x050608FF" opacity="0" />
+            <Poster translation="[1220, 110]" width="520" height="780" loadWidth="520" loadHeight="780" loadDisplayMode="scaleToZoom" />
+        </Group>
+        <Poster translation="[0, 560]" width="1920" height="520" uri="pkg:/images/player_fade.png" />
+        <Poster translation="[96, 72]" width="164" height="54" uri="pkg:/images/logo.png" opacity="0.85" />
+
+        <Label id="clock" translation="[96, 760]" color="0xFFFFFFFF" />
+        <Label id="dateLabel" translation="[104, 940]" color="0xD1D5DBFF" font="font:MediumSystemFont" />
+        <Label id="nowTitle" translation="[960, 916]" width="864" horizAlign="right" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+        <Label id="hint" translation="[960, 964]" width="864" horizAlign="right" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
+
+        <Animation id="fadeAnim" duration="1.6" easeFunction="inOutQuad">
+            <FloatFieldInterpolator id="fadePath" key="[0, 1]" keyValue="[0, 1]" fieldToInterp="slideB.opacity" />
+        </Animation>
+        <!-- The slow zoom and drift of the slide coming in. Its target is set for each slide. -->
+        <Animation id="driftAnim" duration="14" easeFunction="linear">
+            <Vector2DFieldInterpolator id="driftScale" key="[0, 1]" keyValue="[[1, 1], [1.08, 1.08]]" />
+            <Vector2DFieldInterpolator id="driftMove" key="[0, 1]" keyValue="[[0, 0], [0, 0]]" />
+        </Animation>
+        <Timer id="slideTimer" duration="12" repeat="true" />
+        <Timer id="clockTimer" duration="5" repeat="true" />
+        <Audio id="music" loop="true" />
+    </children>
+</component>

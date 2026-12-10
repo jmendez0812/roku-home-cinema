@@ -121,13 +121,30 @@ starts straight after. Resume, TV episodes, family videos and photos never get a
 The pictures are drawn by `scripts\make-images.ps1` and the sounds made by `node scripts\make-sounds.mjs`. Both are original and
 only need running again when the look or the sound changes.
 
+## Roulette
+
+Can't decide? **Roulette** in the sidebar spins a wheel of your movies and picks one. Before spinning, OK on a filter steps
+through its choices: Genre (once some movies have genres), Length and Year. The line under them says how many movies match.
+When the wheel stops, choose Play, More Info or Spin again. Movies whose length or year isn't known only show up with Any.
+
+## Gallery
+
+When the remote is left alone on the app's screens, a gallery of your movies' pictures opens, with a large clock and quiet
+music. OK opens the movie on screen, Play turns the music on or off, and any other button goes back. In Settings, **Gallery
+when idle** chooses after how long: 2 minutes (the start), 5 or 10, or Off. It never opens over a video or photos. Roku's own
+screensaver can't be held back by apps, so if the TV's screensaver is set to a shorter time, it comes first.
+
+The music is original, made by `node scripts\make-sounds.mjs` along with the roulette's sound.
+
 ## Admin page: pictures, titles and sections
 
 With the SSD plugged into this PC, run `.\admin E`. A page opens in your browser with every video on the SSD.
 
 - **Pictures:** each video has a Poster (tall, for the cards) and a Background (wide, for the large picture). Click a box to
   choose a picture, drop one on it, or copy a picture, point at the box and press Ctrl+V. It is cropped to fit.
-- **Title, year and description:** type, then click elsewhere to save. A red box wasn't saved.
+- **Title, year, genres and description:** type, then click elsewhere to save. A red box wasn't saved. Separate genres
+  with commas, such as `Action, Comedy`. They replace the genres from `info.json` and are used by the Movies filters and
+  the roulette.
 - **Section on the TV:** puts the video in Movies, TV Shows, Family or Other.
 - **Hide on the TV:** leaves the video out everywhere in the app. Choose Hidden at the top of the page to find it again.
   Other apps on the TV can still see the file.
@@ -166,6 +183,8 @@ place, name and size, so moving, renaming or replacing the video means making th
 | Video | Left or Instant Replay, Right | Back 10 seconds, forward 30. Presses add up. Hold to go faster |
 | Video | Rewind, Fast Forward | Back or forward a minute. Hold to go faster |
 | Video | Down or Up | Audio, subtitles and the sleep timer |
+| Roulette | OK on a filter / Spin | Change the filter / Spin the wheel. Play also spins, or plays the winner |
+| Gallery | OK / Play / any other button | Open the movie shown / Music on or off / Go back |
 | Paused video | Wait 5 seconds | The pause screen: the title and when it would end. OK goes on; other buttons bring back the bar |
 | Sleep timer warning | Any button | Keep watching and turn the timer off |
 | Video | Back | Save your place and return. While choosing a place, stay where you were |
@@ -202,9 +221,9 @@ source/        start-up code
 components/    screens
 images/        icons and splash screens
 videos/        the entrance clip, if you added one
-sounds/        the sounds of the shows before a movie
+sounds/        the sounds of the shows before a movie and the roulette, and the gallery's music
 scripts/       deploy.ps1, make-images.ps1 (artwork), make-pictures.mjs (stills and clips), make-photos.mjs (photo copies),
-               entrance.mjs and entrance-sound.mjs (entrance clip), make-sounds.mjs (show sounds), admin.mjs (admin page), edits.mjs (its changes), names.mjs (automatic titles),
+               entrance.mjs and entrance-sound.mjs (entrance clip), make-sounds.mjs (sounds and music), admin.mjs (admin page), edits.mjs (its changes), names.mjs (automatic titles),
                make-test-media.mjs (test clips)
 tests/         checks that run on the PC
 docs/          design and milestones

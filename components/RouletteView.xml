@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Movie roulette: filters, then a wheel of 16 posters that slows to a stop under a pointer.
+    The wheel turns around its middle, far below the screen, so only its top shows. The posters turn back by the same
+    amount, so they stay upright.
+-->
+<component name="RouletteView" extends="Group">
+    <interface>
+        <!-- { name: "play" or "details", item } -->
+        <field id="action" type="assocarray" alwaysNotify="true" />
+        <!-- openRoulette(library): the movies to choose from -->
+        <function name="openRoulette" />
+        <function name="setActive" />
+        <function name="handleKey" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/progress.brs" />
+    <script type="text/brightscript" uri="pkg:/source/itemtext.brs" />
+    <script type="text/brightscript" uri="pkg:/source/rows.brs" />
+    <script type="text/brightscript" uri="pkg:/source/roulette.brs" />
+    <script type="text/brightscript" uri="RouletteView.brs" />
+    <children>
+        <Label translation="[302, 56]" text="Roulette" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+        <ClockLabel translation="[1566, 56]" />
+
+        <PillButton id="genreButton" translation="[302, 170]" icon="filter" isWide="true" />
+        <PillButton id="lengthButton" translation="[682, 170]" icon="filter" isWide="true" />
+        <PillButton id="yearButton" translation="[1062, 170]" icon="filter" isWide="true" />
+        <PillButton id="spinButton" translation="[1442, 170]" icon="roulette" text="Spin" />
+        <Label id="countLabel" translation="[302, 256]" width="1500" color="0x9CA3AFFF" font="font:SmallestSystemFont" />
+
+        <Poster translation="[302, 330]" width="1618" height="320" uri="pkg:/images/roulette_ring.png" />
+        <!-- Behind the poster that wins -->
+        <Poster id="winGlow" translation="[611, 260]" width="1000" height="580" uri="pkg:/images/logo_glow.png" blendColor="0x00A8FFFF" opacity="0" />
+        <!-- The middle of the wheel. Places are added by RouletteView.brs. -->
+        <Group id="wheel" translation="[1111, 1700]" />
+        <Poster translation="[1079, 300]" width="64" height="64" uri="pkg:/images/roulette_pointer.png" />
+
+        <Group id="result" visible="false" opacity="0">
+            <Label id="resultTitle" translation="[302, 776]" width="1618" horizAlign="center" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+            <Label id="resultFacts" translation="[302, 838]" width="1618" horizAlign="center" color="0xD1D5DBFF" font="font:SmallSystemFont" />
+            <PillButton id="playButton" translation="[727, 906]" icon="play" text="Play" />
+            <PillButton id="infoButton" translation="[991, 906]" icon="info" text="More Info" />
+            <PillButton id="againButton" translation="[1255, 906]" icon="roulette" text="Spin again" />
+        </Group>
+        <Label id="emptyLabel" translation="[302, 500]" width="1500" wrap="true" visible="false" color="0x9CA3AFFF" font="font:SmallSystemFont"
+            text="No movies yet. Put them in a folder called Movies on your drive." />
+
+        <!-- Keys and values are set for each spin. The posters' own turns are added by RouletteView.brs. -->
+        <Animation id="spinAnim" duration="6" easeFunction="linear">
+            <FloatFieldInterpolator id="wheelTurn" fieldToInterp="wheel.rotation" />
+        </Animation>
+        <Animation id="winAnim" duration="0.7" easeFunction="outCubic">
+            <FloatFieldInterpolator key="[0, 1]" keyValue="[0, 0.55]" fieldToInterp="winGlow.opacity" />
+            <FloatFieldInterpolator key="[0, 0.4, 1]" keyValue="[0, 0, 1]" fieldToInterp="result.opacity" />
+            <Vector2DFieldInterpolator id="winGrow" key="[0, 1]" keyValue="[[1, 1], [1.22, 1.22]]" />
+        </Animation>
+        <SoundEffect id="spinSound" uri="pkg:/sounds/roulette_spin.wav" />
+    </children>
+</component>

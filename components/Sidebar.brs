@@ -4,7 +4,7 @@ sub init()
     m.icons = []
     m.labels = []
     entries = m.top.findNode("entries")
-    for each entry in [["home", "Home"], ["search", "Search"], ["movies", "Movies"], ["tv", "TV Shows"], ["library", "Library"], ["settings", "Settings"]]
+    for each entry in [["home", "Home"], ["search", "Search"], ["movies", "Movies"], ["tv", "TV Shows"], ["library", "Library"], ["roulette", "Roulette"], ["settings", "Settings"]]
         y = 231 + m.icons.Count() * 72
         icon = entries.createChild("Poster")
         icon.uri = "pkg:/images/icon_" + entry[0] + ".png"
